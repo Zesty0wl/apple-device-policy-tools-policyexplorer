@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Copy this to wrangler.jsonc and fill in your own details.
+  "name": "policy-explorer",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "policy-explorer" }],
+  "version_metadata": { "binding": "VERSION" },
+  // Checks Apple's repository for changes every hour.
+  "triggers": { "crons": ["20 * * * *"] },
+  "observability": { "enabled": true },
+
+  // Starts an update by hand: POST /policy-explorer/admin/refresh
+  "secrets": { "required": ["ADMIN_TOKEN"] },
+  "vars": {
+    // Public address, including /policy-explorer. Used in links, metadata and the API documentation.
+    "SITE_URL": "https://policy-explorer.example.workers.dev/policy-explorer",
+    // "true" asks search engines not to list the site.
+    "NOINDEX": "false",
+    // Quick Web Analytics. Leave empty for no analytics.
+    "QWA_SITE": "",
+    "QWA_SCRIPT_URL": ""
+  }
+}

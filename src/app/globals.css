@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Print styles for the release readiness report (and any other printable view).
+ * Elements marked `.no-print` are hidden, and the `.report-print` container is
+ * expanded to full width so "Print / Save as PDF" produces a clean document.
+ */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .report-print {
+    margin: 0 !important;
+  }
+
+  /* Flatten cards: remove shadows/rounded corners that look odd on paper */
+  .report-print .shadow-lg,
+  .report-print .shadow-sm {
+    box-shadow: none !important;
+  }
+
+  .report-print section,
+  .report-print > div {
+    border: 1px solid #e5e7eb !important;
+    break-inside: avoid;
+  }
+
+  /* Keep table rows from splitting across pages */
+  .report-print tr {
+    break-inside: avoid;
+  }
+
+  /* Ensure background colours (badges, headers) render when printing */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  a[href]::after {
+    content: '';
+  }
+}
+
+/*
+ * bzwrd attribution credit — official self-contained embed from the brand pack
+ * (light-footer variant). Pure text + CSS, no SVG asset. The Volt caret blinks
+ * as a live cursor and freezes under prefers-reduced-motion; on light it steps
+ * to #A3CC00 so it holds contrast on white.
+ */
+.bzwrd-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  text-decoration: none;
+  font: 400 13px/1 "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #787f8a;
+}
+.bzwrd-credit__wm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: #121419;
+}
+.bzwrd-credit__caret {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.95em;
+  border-radius: 1px;
+  background: #a3cc00;
+  animation: bzwrd-blink 1.1s step-end infinite;
+}
+@keyframes bzwrd-blink {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bzwrd-credit__caret { animation: none; }
+}

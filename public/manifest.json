@@ -1,0 +1,36 @@
+{
+  "name": "Apple Device Policy Explorer",
+  "short_name": "Apple Policy Explorer",
+  "description": "Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Comprehensive documentation for MDM and DDM policies.",
+  "start_url": "/policy-explorer",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "categories": ["business", "productivity", "utilities", "developer tools"],
+  "icons": [
+    {
+      "src": "/policy-explorer/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/policy-explorer/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "en",
+  "scope": "/policy-explorer",
+  "shortcuts": [
+    {
+      "name": "Browse Apple Policies",
+      "short_name": "Policies",
+      "description": "Browse Apple MDM and DDM policies",
+      "url": "/policy-explorer",
+      "icons": [{ "src": "/policy-explorer/logo-96.png", "sizes": "96x96" }]
+    }
+  ]
+}

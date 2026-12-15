@@ -1,0 +1,22 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+*.tsbuildinfo
+next-env.d.ts
+
+# Made by the build
+src/generated/
+src/cloudflare-env.d.ts
+
+# Local settings and credentials
+wrangler.jsonc
+.env
+.env.*
+.dev.vars*
+
+.DS_Store
+.vscode/
+.idea/
+.claude/
+*.log
