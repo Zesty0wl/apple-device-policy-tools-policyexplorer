@@ -14,14 +14,14 @@ import { pageMetadata } from '@/lib/pageMetadata'
 import { relatedPolicies } from '@/lib/related'
 import { plainText } from '@/lib/richText'
 import { buildStarter } from '@/lib/starter'
-import { displayTitle, OS_ICONS } from '@/lib/utils'
+import { displayTitle, firstValues, OS_ICONS } from '@/lib/utils'
 import RelatedPolicies from './RelatedPolicies'
 import SamplePanel, { type Sample } from './SamplePanel'
 import SettingsList from './SettingsList'
 
 export const dynamic = 'force-dynamic'
 
-type Search = Partial<Record<'type' | 'branch' | 'search' | 'os' | 'category' | 'status', string>>
+type Search = Partial<Record<'type' | 'branch' | 'search' | 'os' | 'category' | 'status', string | string[]>>
 interface Props { searchParams: Promise<Search> }
 
 interface Found { policy: PolicyDefinition; summary: PolicySummary | undefined; id: string; identifier: string }
@@ -38,7 +38,7 @@ const findPolicy = cache(async (type: string | undefined, branch: string): Promi
 })
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { type, branch = 'release' } = await searchParams
+  const { type, branch = 'release' } = firstValues(await searchParams)
   const found = await findPolicy(type, branch)
   if (!found) return { title: { absolute: 'Policy not found | Apple Device Policy Explorer' }, robots: 'noindex' }
 
@@ -108,8 +108,7 @@ function samples(policy: PolicyDefinition, id: string): Sample[] {
 const button = 'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900'
 
 export default async function PolicyDetail({ searchParams }: Props) {
-  const params = await searchParams
-  const { type, branch = 'release', search = '', os = '', category, status } = params
+  const { type, branch = 'release', search = '', os = '', category, status } = firstValues(await searchParams)
   const found = await findPolicy(type, branch)
   if (!found) notFound()
   const { policy, summary, identifier, id } = found

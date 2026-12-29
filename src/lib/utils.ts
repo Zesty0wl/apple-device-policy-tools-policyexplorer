@@ -36,3 +36,7 @@ export type SupportedOS = typeof SUPPORTED_OS[number]
 
 /** Apple writes some titles as "Passcode:Settings". */
 export const displayTitle = (title: string): string => title.replace(/:(?=\S)/g, ': ')
+
+/** Next.js gives a list when an address repeats a parameter. Keep the first of each. */
+export const firstValues = <K extends string>(params: Partial<Record<K, string | string[]>>): Partial<Record<K, string>> =>
+  Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as Partial<Record<K, string>>

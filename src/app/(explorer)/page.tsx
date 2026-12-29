@@ -1,16 +1,17 @@
 import Link from 'next/link'
 import { openBranch } from '@/lib/policyData'
 import { initialMatches, listItem } from '@/lib/policyList'
+import { firstValues } from '@/lib/utils'
 import PolicyExplorerClient from './PolicyExplorerClient'
 
 export const dynamic = 'force-dynamic'
 
 interface PageProps {
-  searchParams: Promise<{ branch?: string; search?: string }>
+  searchParams: Promise<Partial<Record<'branch' | 'search', string | string[]>>>
 }
 
 export default async function PolicyExplorerPage({ searchParams }: PageProps) {
-  const { branch, search } = await searchParams
+  const { branch, search } = firstValues(await searchParams)
   const data = await openBranch(branch)
   const policies = await data.policies()
 
@@ -19,7 +20,7 @@ export default async function PolicyExplorerPage({ searchParams }: PageProps) {
       <PolicyExplorerClient
         key={data.branch}
         list={policies.map(listItem)}
-        matches={typeof search === 'string' && search.trim() ? initialMatches(policies, search) : null}
+        matches={search?.trim() ? initialMatches(policies, search) : null}
         availableBranches={data.availableBranches}
         branch={data.branch}
         ready={data.ready}

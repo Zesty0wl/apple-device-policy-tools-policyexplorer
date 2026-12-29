@@ -3,14 +3,15 @@ import Link from 'next/link'
 import { openBranch } from '@/lib/policyData'
 import { buildReport, CHANGE_LABELS, CHANGES, changeSummary, isMajor, versionLabel, type Change, type ReportPolicy } from '@/lib/report'
 import { pageMetadata } from '@/lib/pageMetadata'
+import { firstValues } from '@/lib/utils'
 import ReportControls from './ReportControls'
 
 export const dynamic = 'force-dynamic'
 
-interface Props { searchParams: Promise<{ branch?: string; os?: string; version?: string; type?: string }> }
+interface Props { searchParams: Promise<Partial<Record<'branch' | 'os' | 'version' | 'type', string | string[]>>> }
 
 async function load({ searchParams }: Props) {
-  const { branch, os, version, type } = await searchParams
+  const { branch, os, version, type } = firstValues(await searchParams)
   const data = await openBranch(branch)
   return { data, report: buildReport(await data.policies(), os, version), show: CHANGES.find(c => c === type) ?? ('all' as const) }
 }
