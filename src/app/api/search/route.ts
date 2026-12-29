@@ -1,3 +1,4 @@
+import { notAPolicy } from '@/lib/commonNames'
 import { equivalents } from '@/lib/equivalents'
 import { openBranch } from '@/lib/policyData'
 import { filterPolicies, getMatchingKeys, resolveSearch } from '@/lib/policyFilter'
@@ -114,6 +115,8 @@ export async function GET(request: Request) {
         ...(searchParams.get('os') && !os && { unknownOS: searchParams.get('os') }),
         category: selectedCategory,
         status: statusFilter,
+        // Why nothing was found, if no policy could ever set it.
+        ...(!total && q && notAPolicy(q) && { note: notAPolicy(q) }),
       },
       branch: effectiveBranch,
       availableBranches,

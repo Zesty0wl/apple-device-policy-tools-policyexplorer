@@ -16,7 +16,7 @@ function shortNames(settings: string[]): string[] {
   return settings.map((s, i) => (last.filter(l => l === last[i]).length > 1 ? s : last[i]!))
 }
 
-export default function RelatedPolicies({ related, branch }: { related: Related; branch: string }) {
+export default function RelatedPolicies({ related, branch, settings }: { related: Related; branch: string; /** The settings listed on this page, which can be linked to. */ settings: Set<string> }) {
   const groups = GROUPS.filter(g => related[g.name].length)
   if (!groups.length) return null
   const href = (id: string) => `/detail?type=${encodeURIComponent(id)}&branch=${encodeURIComponent(branch)}`
@@ -34,7 +34,7 @@ export default function RelatedPolicies({ related, branch }: { related: Related;
                   {p.deprecated && <span className="ml-1.5 text-xs text-red-800">Deprecated</span>}
                   {name === 'uses' && p.settings.length > 0 && (
                     <span className="block text-xs leading-5 text-slate-600">
-                      in {p.settings.slice(0, SETTINGS_SHOWN).map((s, i) => <span key={s}>{i > 0 && ', '}<a href={`#${encodeURIComponent(s)}`} title={s} className="font-mono underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{shortNames(p.settings)[i]}</a></span>)}
+                      in {p.settings.slice(0, SETTINGS_SHOWN).map((s, i) => <span key={s}>{i > 0 && ', '}{!settings.has(s) ? <span className="font-mono">{shortNames(p.settings)[i]}</span> : <a href={`#${encodeURIComponent(s)}`} title={s} className="font-mono underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{shortNames(p.settings)[i]}</a>}</span>)}
                       {p.settings.length > SETTINGS_SHOWN && ` and ${p.settings.length - SETTINGS_SHOWN} more`}
                     </span>
                   )}

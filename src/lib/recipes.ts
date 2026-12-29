@@ -49,7 +49,7 @@ const RECIPES: Record<string, Recipe[]> = {
     },
     {
       name: 'Certificate (EAP-TLS)',
-      note: 'PayloadCertificateUUID points to the device’s own certificate with its private key: PKCS #12 here, or SCEP or ACME. PayloadCertificateAnchorUUID points to the certificate authority that signed the network server’s certificate. Each must match the PayloadUUID of a payload in the same profile. To connect at the Mac login window too, add SetupModes.',
+      note: 'PayloadCertificateUUID points to the device’s own certificate with its private key: PKCS #12 here, or SCEP or ACME. PayloadCertificateAnchorUUID points to the certificate authority that signed the network server’s certificate. Each must match the PayloadUUID of a payload in the same profile. To connect a Mac before anyone logs in, add SetupModes, a list containing System.',
       values: {
         SSID_STR: 'REPLACE', EncryptionType: 'WPA2', AutoJoin: true, PayloadCertificateUUID: uuid(3),
         EAPClientConfiguration: { AcceptEAPTypes: [13], PayloadCertificateAnchorUUID: [uuid(4)], TLSTrustedServerNames: ['radius.example.com'] },
@@ -112,7 +112,7 @@ export const ETHERNET: Record<string, string> = Object.fromEntries(
 for (const [identifier, port] of Object.entries(ETHERNET)) {
   const wifi = RECIPES['com.apple.wifi.managed']![1]!
   const { PayloadCertificateUUID, EAPClientConfiguration } = wifi.values
-  RECIPES[identifier] = [{ ...wifi, note: `${wifi.note.replace(', add SetupModes', ', set SetupModes to Loginwindow')} The settings inside EAPClientConfiguration are the ones on the Wi-Fi page.`, values: { Interface: port, PayloadCertificateUUID, EAPClientConfiguration } }]
+  RECIPES[identifier] = [{ ...wifi, note: `${wifi.note.replace(/ To connect a Mac.*$/, '')} It connects before anyone logs in, because SetupModes is System unless you set it. The settings inside EAPClientConfiguration are the ones on the Wi-Fi page.`, values: { Interface: port, PayloadCertificateUUID, EAPClientConfiguration } }]
 }
 
 /** True if every key is one Apple defines. "ANY" in a definition stands for a name of your own. */

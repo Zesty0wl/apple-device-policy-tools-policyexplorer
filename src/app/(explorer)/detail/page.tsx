@@ -259,7 +259,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
         )}
 
         <SettingsList key={`${branch}:${id}`} rows={rows} policy={id} initialSearch={search} initialShow={status ?? ''} initialOS={os} />
-        <RelatedPolicies related={related} branch={branch} />
+        <RelatedPolicies related={related} branch={branch} settings={new Set(rows.map(r => r.id))} />
       </div>
     </main>
   )

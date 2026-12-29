@@ -33,7 +33,7 @@ function certificateLinks(policies: PolicySummary[]): PolicyRelationship[] {
     const recovery = RECOVERY_KEY[p.payloadType]
     if (recovery) return link(recovery.targets, [recovery.setting])
     // Apple lists no settings for these, but they take the same certificates as Wi-Fi.
-    if (ETHERNET[p.payloadType]) return link([...IDENTITIES, ...AUTHORITIES], [])
+    if (ETHERNET[p.payloadType]) return [...link(IDENTITIES, ['PayloadCertificateUUID']), ...link(AUTHORITIES, ['EAPClientConfiguration.PayloadCertificateAnchorUUID'])]
     const settings = p.keys.map(k => k.key).filter(k => POINTS_TO_CERTIFICATE.test(k))
     const [trust, identity] = [settings.filter(k => TRUST.test(k)), settings.filter(k => !TRUST.test(k))]
     return [...(identity.length ? link(IDENTITIES, identity) : []), ...(trust.length ? link(AUTHORITIES, trust) : [])]

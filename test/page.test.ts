@@ -88,8 +88,9 @@ describe("Apple's examples and links", () => {
   it('warns when an example turns Gatekeeper off or uses a deprecated setting', () => {
     const file = (body: string) => `<plist><dict><key>PayloadContent</key><array><dict>${body}<key>PayloadType</key><string>com.test</string></dict></array><key>PayloadType</key><string>Configuration</string></dict></plist>`
     expect(sampleProblem(file('<key>EnableAssessment</key>\n<false/>'), 'com.test', [key('EnableAssessment', '<boolean>')])).toMatch(/turns Gatekeeper off/)
-    expect(sampleProblem(file('<key>Old</key><true/>'), 'com.test', [key('Old', '<boolean>', { supportedOS: { iOS: { deprecated: '27.0' } } })])).toMatch(/Old, which Apple has deprecated/)
+    expect(sampleProblem(file('<key>Old</key><true/>'), 'com.test', [key('Old', '<boolean>', { supportedOS: { iOS: { deprecated: '27.0' } } })])).toMatch(/Old \(deprecated in iOS 27.0\)/)
     expect(sampleProblem(file('<key>Fine</key><true/>'), 'com.test', [key('Fine', '<boolean>')])).toBeUndefined()
+    expect(sampleProblem(file('<key>Level</key><true/><key>Extra</key><string>a</string>'), 'com.test', [key('Level', '<integer>'), key('Name', '<string>', { presence: 'required' })])).toMatch(/leaves out Name.*has Extra.*gives Level/)
   })
   it('links the FileVault recovery key to certificates, not device identities', () => {
     const summary = (payloadType: string, keys: string[] = []) => ({ payloadType, title: payloadType, supportedOS: ['macOS'], keys: keys.map(k => ({ key: k })) }) as unknown as PolicySummary

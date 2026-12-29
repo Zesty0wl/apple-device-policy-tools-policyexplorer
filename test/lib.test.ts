@@ -120,7 +120,7 @@ describe('searching', () => {
 })
 
 describe("Apple's samples", () => {
-  const profile = (type: string) => `<plist><dict><key>PayloadType</key><string>${type}</string><key>PayloadType</key>\n<string>Configuration</string></dict></plist>`
+  const profile = (type: string) => `<plist><dict><key>PayloadContent</key><array><dict><key>PayloadType</key><string>${type}</string></dict></array><key>PayloadType</key><string>Configuration</string></dict></plist>`
   it('says what is wrong with one', () => {
     expect(sampleProblem(profile('a'), 'a')).toBeUndefined()
     expect(sampleProblem(profile('b'), 'a')).toMatch(/is b, not a/)

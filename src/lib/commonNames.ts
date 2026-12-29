@@ -35,6 +35,8 @@ export const COMMON_NAMES: Array<[phrases: string[], targets: Array<[payloadType
   [['icloud', 'icloud backup'], [[RESTRICTIONS, 'allowCloudBackup']]],
   [['per app vpn', 'per-app vpn', 'app vpn'], [['com.apple.vpn.managed.applayer'], ['com.apple.vpn.managed.appmapping']]],
   [['certificate', 'cert', 'client certificate'], [['com.apple.security.root'], ['com.apple.security.pkcs12'], ['com.apple.security.scep'], ['com.apple.security.acme'], ['com.apple.security.pem'], ['com.apple.security.pkcs1'], ['com.apple.ADCertificate.managed']]],
+  [['radius', 'eap-tls', 'eap', '802.1x', 'enterprise wifi'], [['com.apple.wifi.managed', 'EAPClientConfiguration'], ['com.apple.firstactiveethernet.managed'], ['com.apple.globalethernet.managed']]],
+  [['auto login', 'automatic login'], [['com.apple.loginwindow', 'DisableFDEAutoLogin']]],
   [['ethernet certificate', 'wired network', 'wired 802.1x', 'ethernet'], [['com.apple.firstactiveethernet.managed'], ['com.apple.globalethernet.managed']]],
   [['dns', 'encrypted dns', 'dns over https', 'doh'], [['network.dns-settings'], ['com.apple.dnsSettings.managed'], ['network.dns-proxy']]],
   [['proxy', 'web proxy', 'http proxy'], [['com.apple.proxy.http.global'], ['com.apple.SystemConfiguration']]],
@@ -51,6 +53,7 @@ export const COMMON_NAMES: Array<[phrases: string[], targets: Array<[payloadType
 /** Things people look for that no profile or declaration sets, so finding nothing isn't a mistake. */
 const NOT_POLICIES: Array<[phrase: RegExp, reason: string]> = [
   [/activation ?lock/i, 'No profile or declaration sets Activation Lock. Your device management service controls it on supervised devices.'],
+  [/stolen device/i, 'No profile or declaration sets Stolen Device Protection. People turn it on themselves in Settings.'],
   [/lost mode|remote (lock|wipe)/i, 'This is a command that your device management service sends, not a profile or declaration.'],
 ]
 export const notAPolicy = (term: string): string | undefined => NOT_POLICIES.find(([phrase]) => phrase.test(term))?.[1]
