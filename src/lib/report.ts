@@ -1,6 +1,7 @@
 import { PLATFORMS, type Platform } from './availability'
 import type { PolicySummary } from './policyTypes'
 import { plainText } from './richText'
+import { displayTitle } from './utils'
 import { compareVersions } from './versions'
 
 // What Apple added, deprecated and removed in one OS version, or in every update to a major version ("27").
@@ -74,7 +75,7 @@ export function buildReport(policies: PolicySummary[], requestedOS?: string, req
       const names = new Set(keys.map(k => k.key))
       const outer = keys.filter(k => !k.key.split('.').some((_, i, parts) => i > 0 && names.has(parts.slice(0, i).join('.'))))
       list.push({
-        title: p.title, payloadType: p.payloadType, identifier: p.identifier ?? p.payloadType, category: p.category, platforms: p.supportedOS,
+        title: displayTitle(p.title), payloadType: p.payloadType, identifier: p.identifier ?? p.payloadType, category: p.category, platforms: p.supportedOS,
         fileUrl: p.fileUrl, version: isWhole ? whole : undefined, summary: shorten(p.description), keys: outer,
       })
     }

@@ -1,4 +1,6 @@
 import { openBranch } from '@/lib/policyData'
+import { PLATFORMS } from '@/lib/availability'
+import { buildReport } from '@/lib/report'
 import { siteUrl } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +16,12 @@ export async function GET() {
   const base = siteUrl()
   const first = await openBranch()
   const { lastUpdated } = await first.status()
-  const entries = [entry(base, lastUpdated, 'weekly', '1.0'), entry(`${base}/for-agents`, lastUpdated, 'monthly', '0.7')]
+  const entries = [entry(base, lastUpdated, 'weekly', '1.0'), entry(`${base}/for-agents`, lastUpdated, 'monthly', '0.7'), entry(`${base}/graph`, lastUpdated, 'weekly', '0.5')]
+  const released = await first.policies()
+  for (const os of PLATFORMS) {
+    const { version } = buildReport(released, os)
+    if (version) entries.push(entry(`${base}/report?os=${os}&version=${version}`, lastUpdated, 'weekly', '0.7'))
+  }
   for (const branch of first.availableBranches) {
     const release = branch === 'release'
     for (const policy of await (await openBranch(branch)).policies()) {

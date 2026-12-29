@@ -3,7 +3,7 @@
   --graph-muted: #64738a;
   --graph-line: #dce3ed;
   --graph-accent: #485fbc;
-  height: calc(100svh - 65px);
+  height: calc(100svh - 57px);
   min-height: 640px;
   display: flex;
   flex-direction: column;
@@ -169,7 +169,7 @@
   .sceneLegend { top: 44px; left: 19px; right: auto; }
 }
 @media (max-width: 767px) {
-  .shell { height: calc(100svh - 201px); min-height: 630px; }
+  .shell { height: calc(100svh - 57px); min-height: 560px; }
   .shell:fullscreen { height: 100svh; min-height: 0; }
   .topbar { padding: 13px 14px; gap: 12px; align-items: flex-start; }
   .heading { gap: 7px; flex-wrap: wrap; }

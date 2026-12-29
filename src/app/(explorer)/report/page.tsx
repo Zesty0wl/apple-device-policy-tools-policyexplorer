@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { openBranch } from '@/lib/policyData'
 import { buildReport, CHANGE_LABELS, CHANGES, changeSummary, isMajor, versionLabel, type Change, type ReportPolicy } from '@/lib/report'
-import { siteUrl } from '@/lib/site'
+import { pageMetadata } from '@/lib/pageMetadata'
 import ReportControls from './ReportControls'
 
 export const dynamic = 'force-dynamic'
@@ -22,8 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const description = `Every MDM and DDM policy and setting that Apple added, deprecated or removed in ${name}, from Apple’s own definitions.`
   const params = new URLSearchParams({ os: report.os, version: report.version })
   if (data.branch !== 'release') params.set('branch', data.branch)
-  const url = `${siteUrl()}/report?${params}`
-  return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website', siteName: 'Apple Device Policy Explorer' }, twitter: { card: 'summary_large_image', title, description } }
+  return pageMetadata({ title, description, path: `/report?${params}` })
 }
 
 const INTRO: Record<Change, string> = {

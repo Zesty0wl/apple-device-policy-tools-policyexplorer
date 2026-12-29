@@ -13,7 +13,7 @@ export const generateMetadata = (): Metadata => ({
     default: 'Apple Device Policy Explorer - Explore Apple MDM and DDM Policies',
     template: '%s | Apple Device Policy Explorer'
   },
-  description: 'Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Comprehensive documentation for MDM and DDM (Declarative Device Management) policies.',
+  description: 'Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Settings, requirements and samples for MDM and DDM (Declarative Device Management).',
   keywords: [
     'Apple MDM', 'Apple Device Management', 'Apple Policies', 'iOS MDM', 'macOS MDM',
     'tvOS MDM', 'watchOS MDM', 'visionOS MDM', 'DDM', 'Declarative Device Management',
@@ -30,11 +30,11 @@ export const generateMetadata = (): Metadata => ({
   },
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_GB',
     url: siteUrl(),
     siteName: 'Apple Device Policy Explorer',
     title: 'Apple Device Policy Explorer - Explore Apple MDM and DDM Policies',
-    description: 'Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Comprehensive documentation for MDM and DDM policies.',
+    description: 'Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Settings, requirements and samples for MDM and DDM.',
     images: [
       {
         url: asset('/og-image.png'),
@@ -91,7 +91,7 @@ export default function RootLayout({
     "@type": "WebApplication",
     "name": "Apple Device Policy Explorer",
     "url": siteUrl(),
-    "description": "Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Comprehensive documentation for MDM and DDM (Declarative Device Management) policies.",
+    "description": "Browse and explore Apple device management policies for iOS, macOS, tvOS, watchOS, and visionOS. Settings, requirements and samples for MDM and DDM (Declarative Device Management).",
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Web Browser",
     "offers": {

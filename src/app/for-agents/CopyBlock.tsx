@@ -1,63 +1,14 @@
-'use client'
+import CopyButton from '@/components/CopyButton'
 
-import { useState } from 'react'
-import { Copy, Check } from 'lucide-react'
-import { track } from '@/lib/analytics'
-
-interface CopyBlockProps {
-  text: string
-  // Optional caption shown above the block (e.g. "Prompt", "URL").
-  label?: string
-  // Render compactly on one line (for short values like a URL).
-  inline?: boolean
-}
-
-// A monospace block with a one-click copy button — the core UX of the
-// "for agents" onboarding page, so a human can hand the snippet to their model.
-export default function CopyBlock({ text, label, inline = false }: CopyBlockProps) {
-  const [copied, setCopied] = useState(false)
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      track('Copy Snippet', { label: label || 'unlabelled', page: 'for-agents' })
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Clipboard may be unavailable (e.g. insecure context); fail quietly.
-    }
-  }
-
+/** Text to copy, with its label and button above it so that neither covers the other. */
+export default function CopyBlock({ text, label }: { text: string; label: string }) {
   return (
-    <div className="relative">
-      {label && (
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-1.5">
-          {label}
-        </div>
-      )}
-      <pre
-        className={`overflow-x-auto rounded-lg bg-slate-900 text-slate-100 text-sm p-4 pr-12 ${
-          inline ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'
-        }`}
-      >
-        <code>{text}</code>
-      </pre>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label="Copy to clipboard"
-        className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-slate-700/80 hover:bg-slate-600 text-slate-100 text-xs px-2 py-1.5 transition-colors"
-      >
-        {copied ? (
-          <>
-            <Check className="w-3.5 h-3.5" /> Copied
-          </>
-        ) : (
-          <>
-            <Copy className="w-3.5 h-3.5" /> Copy
-          </>
-        )}
-      </button>
+    <div className="overflow-hidden rounded-md border border-slate-300">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-300 bg-slate-50 py-1.5 pl-4 pr-1.5 text-sm font-medium text-slate-700">
+        {label}
+        <CopyButton text={text} label={`Copy: ${label}`} event={{ label, page: 'for-agents' }}>Copy</CopyButton>
+      </div>
+      <pre tabIndex={0} aria-label={label} className="overflow-x-auto whitespace-pre-wrap bg-slate-900 p-4 text-[13px] leading-6 text-slate-100 [overflow-wrap:anywhere]"><code>{text}</code></pre>
     </div>
   )
 }

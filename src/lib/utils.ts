@@ -33,3 +33,6 @@ export const OS_COLORS = {
  */
 export const SUPPORTED_OS = ['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'] as const
 export type SupportedOS = typeof SUPPORTED_OS[number]
+
+/** Apple writes some titles as "Passcode:Settings". */
+export const displayTitle = (title: string): string => title.replace(/:(?=\S)/g, ': ')

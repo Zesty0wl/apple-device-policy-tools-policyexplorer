@@ -10,10 +10,10 @@ import { availability, type Availability } from '@/lib/availability'
 import { hasBranch, openBranch } from '@/lib/policyData'
 import { settingRows } from '@/lib/policyRows'
 import type { PolicyDefinition, PolicySummary } from '@/lib/policyTypes'
+import { pageMetadata } from '@/lib/pageMetadata'
 import { plainText } from '@/lib/richText'
-import { siteUrl } from '@/lib/site'
 import { buildStarter } from '@/lib/starter'
-import { OS_ICONS } from '@/lib/utils'
+import { displayTitle, OS_ICONS } from '@/lib/utils'
 import SamplePanel, { type Sample } from './SamplePanel'
 import SettingsList from './SettingsList'
 
@@ -42,18 +42,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
   const { policy, summary, identifier, id } = found
   const kind = policy.payload.declarationtype ? 'DDM declaration' : 'MDM payload'
-  const title = `${policy.title} (${identifier}) – Apple ${kind}`
+  const title = `${displayTitle(policy.title)} (${identifier}) – Apple ${kind}`
   const platforms = summary?.supportedOS.join(', ')
   const description = `${plainText(policy.description)} Settings, allowed values and requirements${platforms ? ` for ${platforms}` : ''}, with a sample.`
-  // Keep the branch: every address in the sitemap has one.
-  const url = `${siteUrl()}/detail?type=${encodeURIComponent(id)}&branch=${encodeURIComponent(branch)}`
-  return {
-    title: { absolute: title },
+  return pageMetadata({
+    title,
     description,
-    alternates: { canonical: url },
-    openGraph: { title, description, type: 'article', siteName: 'Apple Device Policy Explorer', url },
-    twitter: { card: 'summary_large_image', title, description },
-  }
+    type: 'article',
+    // Keep the branch: every address in the sitemap has one.
+    path: `/detail?type=${encodeURIComponent(id)}&branch=${encodeURIComponent(branch)}`,
+  })
 }
 
 const APPLY: Record<string, string> = {
@@ -144,7 +142,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
             {same && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-800">New in {same}</span>}
             {policy.isDeprecated && <span className="rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-800">Deprecated in {platforms.filter(p => p.deprecated).map(p => `${p.os} ${p.deprecated}`).join(', ')}</span>}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-3xl">{policy.title}</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-3xl">{displayTitle(policy.title)}</h1>
           <div className="mt-1 flex items-center gap-1">
             <code className="min-w-0 font-mono text-sm text-slate-700 [overflow-wrap:anywhere]">{identifier}</code>
             <CopyButton text={identifier} label={`Copy ${identifier}`} event={{ policy: id, what: 'identifier' }} />

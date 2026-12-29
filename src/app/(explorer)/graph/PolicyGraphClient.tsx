@@ -8,6 +8,7 @@ import ReactMarkdown from 'react-markdown'
 import { GRAPH_GROUPS, RELATIONSHIP_LABELS, type GraphGroupId, type GraphPolicy, type PolicyRelationship } from '@/lib/policyGraph'
 import type { PolicyGraphSnapshot } from '@/lib/policyGraphData'
 import { filterPolicies, getMatchingKeys } from '@/lib/policyFilter'
+import { withIndex, type SearchIndex } from '@/lib/policyList'
 import { track } from '@/lib/analytics'
 import { BASE_PATH } from '@/lib/site'
 import type { GraphSceneControls } from './PolicyGraphScene'
@@ -95,6 +96,21 @@ export default function PolicyGraphClient({ initialSnapshot, initialFilters }: {
     return () => controller.abort()
   }, [branch, reload, initialSnapshot.ready])
 
+  // The page arrives without the text of settings. Fetch it the first time there's something to search for.
+  const needsIndex = !!deferredSearch && snapshot === initialSnapshot && snapshot.ready
+  useEffect(() => {
+    if (!needsIndex) return
+    const controller = new AbortController()
+    fetch(`${BASE_PATH}/api/search-index?branch=${encodeURIComponent(initialSnapshot.branch)}`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error()
+        const index: SearchIndex = await response.json()
+        setSnapshot(current => (current === initialSnapshot ? { ...current, policies: withIndex(current.policies, index) } : current))
+      })
+      .catch(() => { if (!controller.signal.aborted) setError('Settings could not be loaded, so only policy names are searched.') })
+    return () => controller.abort()
+  }, [needsIndex, initialSnapshot, reload])
+
   useEffect(() => {
     const timer = setTimeout(() => {
       const params = new URLSearchParams()
@@ -176,7 +192,7 @@ export default function PolicyGraphClient({ initialSnapshot, initialFilters }: {
   const resetFilters = () => { setSearch(''); setOS(''); setCategory(''); setStatus('all'); setTopic(''); setSelectedId(null) }
   const copyIdentifier = async () => {
     if (!selected) return
-    try { await navigator.clipboard.writeText(selected.payloadType); setCopied(true); track('Copy Identifier', { policy: selected.payloadType, page: 'graph' }) } catch { setError('Clipboard access is unavailable. The policy identifier can be selected below.') }
+    try { await navigator.clipboard.writeText(selected.identifier ?? selected.payloadType); setCopied(true); track('Copy Identifier', { policy: selected.payloadType, page: 'graph' }) } catch { setError('Clipboard access is unavailable. The policy identifier can be selected below.') }
   }
   const toggleFullscreen = async () => {
     try {
@@ -188,8 +204,8 @@ export default function PolicyGraphClient({ initialSnapshot, initialFilters }: {
   return (
     <section ref={shellRef} className={styles.shell} aria-label="Visual policy graph" onKeyDown={event => { if (event.key === 'Escape') { setSelectedId(null); setShowSidebar(false) } }}>
       <div className={styles.topbar}>
-        <div className={styles.heading}><Network size={23} strokeWidth={1.5} /><h1>Visual policy graph</h1><span className={styles.liveDot} /><span className={styles.total}>{snapshot.policies.length} policies</span></div>
-        <nav className={styles.viewSwitch} aria-label="Explorer view"><Link href={listHref}><List size={15} />List</Link><span aria-current="page"><Network size={15} />Visual Graph</span></nav>
+        <div className={styles.heading}><Network size={23} strokeWidth={1.5} /><h1>Policy graph</h1><span className={styles.total}>{snapshot.policies.length} policies</span></div>
+        <nav className={styles.viewSwitch} aria-label="Explorer view"><Link href={listHref}><List size={15} />List</Link><span aria-current="page"><Network size={15} />Graph</span></nav>
       </div>
 
       <div className={styles.toolbar}>
@@ -237,9 +253,9 @@ export default function PolicyGraphClient({ initialSnapshot, initialFilters }: {
             <div className={styles.inspectorTop}><span style={topicStyle(selected.group)}><span className={styles.resultDot} />{groupInfo(selected.group).label}</span><button className={styles.iconButton} type="button" aria-label="Close policy details" title="Close policy details" onClick={() => setSelectedId(null)}><X size={18} /></button></div>
             <div className={styles.inspectorScroll}>
               <h2>{selected.title.replace(/:/g, ': ')}</h2>
-              <div className={styles.identifier}><code>{selected.payloadType}</code><button type="button" title={copied ? 'Copied' : 'Copy policy identifier'} aria-label={copied ? 'Copied policy identifier' : 'Copy policy identifier'} onClick={copyIdentifier}>{copied ? <Check size={14} /> : <Copy size={14} />}</button></div>
+              <div className={styles.identifier}><code>{selected.identifier ?? selected.payloadType}</code><button type="button" title={copied ? 'Copied' : 'Copy policy identifier'} aria-label={copied ? 'Copied policy identifier' : 'Copy policy identifier'} onClick={copyIdentifier}>{copied ? <Check size={14} /> : <Copy size={14} />}</button></div>
               <div className={styles.policyDescription}><ReactMarkdown>{selected.description}</ReactMarkdown></div>
-              <div className={styles.policyFacts}><div><span>Type</span><strong>{selected.category.includes('Declarative') ? 'DDM' : 'MDM'}</strong></div><div><span>Top-level keys</span><strong>{selected.keyCount}</strong></div><div><span>Indexed paths</span><strong>{selected.keys.length}</strong></div><div><span>Connected policies</span><strong>{selected.connections}</strong></div></div>
+              <div className={styles.policyFacts}><div><span>Type</span><strong>{selected.category.includes('Declarative') ? 'DDM' : 'MDM'}</strong></div><div><span>Settings</span><strong>{selected.settingCount ?? selected.keyCount}</strong></div><div><span>Connected policies</span><strong>{selected.connections}</strong></div></div>
               <div className={styles.availability}><h3>Platform availability</h3>{selected.supportedOS.map(platform => <div key={platform}><span>{platform}</span><span>{selected.payloadIntroduced?.[platform] ? `${selected.payloadIntroduced[platform]}+` : 'See reference'}{selected.payloadDeprecated?.[platform] && <small>Deprecated {selected.payloadDeprecated[platform]}</small>}</span></div>)}</div>
               {deferredSearch && getMatchingKeys(selected, deferredSearch).length > 0 && <div className={styles.matchingSettings}><h3>Matching settings</h3>{getMatchingKeys(selected, deferredSearch).map(key => <details key={key.key}><summary><ChevronRight size={14} /><code><MarkedText text={key.key} query={deferredSearch} /></code></summary><div className={styles.markdown}><ReactMarkdown>{key.content || 'No description in the source.'}</ReactMarkdown></div></details>)}</div>}
               <div className={styles.relationships}><h3>Documented relationships <span>{selectedRelations.length}</span></h3>{selectedRelations.length ? selectedRelations.map(relation => <RelationshipRow key={relation.id} relation={relation} selectedId={selected.payloadType} policies={snapshot.policies} canSelect={baseIds} onSelect={selectPolicy} />) : <p className={styles.emptyRelations}>No documented policy links in this snapshot.</p>}</div>

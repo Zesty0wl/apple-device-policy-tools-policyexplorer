@@ -1,5 +1,7 @@
 import { filterPolicies, getMatchingKeys, type PolicyFilterOptions } from './policyFilter'
+import type { GraphPolicy } from './policyGraph'
 import type { PolicySummary } from './policyTypes'
+import { displayTitle } from './utils'
 
 // The policy list is sent without the text of its 3,000 or so settings, which would make the page over ten times bigger.
 // The browser fetches that from /api/search-index the first time it's needed.
@@ -18,7 +20,7 @@ export const MATCHES_SHOWN = 3
 /** Just what the list shows and filters by. Keys are kept only if they're new, for the "New" filter. */
 export function listItem(p: PolicySummary): PolicySummary {
   return {
-    title: p.title,
+    title: displayTitle(p.title),
     payloadType: p.payloadType,
     identifier: p.identifier,
     description: '',
@@ -37,8 +39,12 @@ export function listItem(p: PolicySummary): PolicySummary {
 export const searchIndex = (policies: PolicySummary[]): SearchIndex =>
   policies.map(p => [p.payloadType, [['', '', p.description], ...p.keys.map(k => [k.key, k.title === k.key ? '' : k.title, k.content] as [string, string, string])]])
 
+/** What the graph shows, without the text of settings. */
+export const graphPolicy = (p: GraphPolicy): GraphPolicy =>
+  ({ ...listItem(p), description: p.description, payloadIntroduced: p.payloadIntroduced, group: p.group, connections: p.connections })
+
 /** Puts the setting text back into the list. */
-export function withIndex(list: PolicySummary[], index: SearchIndex): PolicySummary[] {
+export function withIndex<P extends PolicySummary>(list: P[], index: SearchIndex): P[] {
   const byType = new Map(index)
   return list.map(p => {
     const [head, ...keys] = byType.get(p.payloadType) ?? []
