@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Related } from '@/lib/related'
 
 const GROUPS: Array<{ name: keyof Related; heading: string }> = [
+  { name: 'together', heading: 'Often needed with it' },
   { name: 'uses', heading: 'Can use' },
   { name: 'usedBy', heading: 'Used by' },
   { name: 'mentions', heading: 'Apple also mentions' },

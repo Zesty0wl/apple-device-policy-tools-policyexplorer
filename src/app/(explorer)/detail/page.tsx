@@ -14,7 +14,7 @@ import { pageMetadata } from '@/lib/pageMetadata'
 import { relatedPolicies } from '@/lib/related'
 import { sampleProblem } from '@/lib/sampleCheck'
 import { plainText } from '@/lib/richText'
-import { buildStarter } from '@/lib/starter'
+import { buildStarters, type Starter } from '@/lib/starter'
 import { equivalents } from '@/lib/equivalents'
 import { displayTitle, firstValues, OS_ICONS } from '@/lib/utils'
 import RelatedPolicies from './RelatedPolicies'
@@ -93,23 +93,18 @@ function requirementColumns(platforms: Availability[]): Array<{ heading: string;
 function samples(policy: PolicyDefinition, id: string, identifier: string): Sample[] {
   const files = (policy.examples ?? []).flatMap(e => (e.files ?? []).filter(f => f.text).map(f => ({ ...f, title: e.title })))
   const result: Sample[] = files.map((f, i) => ({
-    name: files.length > 1 ? `Apple’s example ${i + 1}` : 'Apple’s example',
+    name: files.length > 1 ? `Apple’s example ${i + 1}${f.title ? `: ${f.title}` : ''}` : 'Apple’s example',
     note: f.description,
-    problem: sampleProblem(f.text!, identifier),
+    problem: sampleProblem(f.text!, identifier, policy.payloadkeys),
     text: f.text!,
     fileName: `${id}-example${files.length > 1 ? i + 1 : ''}.${f.file.endsWith('.plist') ? 'mobileconfig' : f.file.split('.').pop()}`,
   }))
-  const starter = buildStarter(policy)
-  if (starter) {
-    result.push({
-      name: starter.note ? 'Starter' : 'Starter with required settings only',
-      note: starter.note ? `${starter.note} Change the placeholder values, and the identifiers that start with com.example, before you use it.` : `${starter.required ? 'Has every setting Apple marks as required. Change the placeholder values' : 'Apple marks nothing here as required, so add the settings you want'}${starter.format === 'mobileconfig' ? ', and the identifiers that start with com.example,' : ''} before you use it.`,
-      text: starter.text,
-      fileName: `${id}-starter.${starter.format}`,
-    })
-  }
-  // Start with one that works.
-  return result.sort((a, b) => Number(!!a.problem) - Number(!!b.problem))
+  const starters = buildStarters(policy)
+  const asSample = (s: Starter, i: number): Sample => ({ name: s.name, note: s.note, text: s.text, fileName: `${id}-sample${i || ''}.${s.format}` })
+  const good = result.filter(r => !r.problem)
+  const ready = starters[0]?.name.startsWith('Starter') ? [] : starters
+  // Start with ones that work as they are.
+  return [...ready.map(asSample), ...good, ...(ready.length ? [] : starters.map(asSample)), ...result.filter(r => r.problem)]
 }
 
 const button = 'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900'
@@ -257,7 +252,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg p-4 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
               <ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
               <h2 className="text-lg font-semibold text-slate-900">Sample {isDDM ? 'declaration' : 'profile'}</h2>
-              <span className="hidden text-sm text-slate-600 sm:inline">{sampleList.map(s => s.name).slice(0, 2).join(', ').replace('Starter with required settings only', 'starter')}</span>
+              <span className="hidden text-sm text-slate-600 sm:inline">{sampleList.map(s => s.name).slice(0, 2).join(', ')}</span>
             </summary>
             <SamplePanel samples={sampleList} policy={id} />
           </details>

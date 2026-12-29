@@ -70,7 +70,7 @@ export function readFilters(get: (name: string) => string | null | undefined): L
   const oneOf = <T extends string>(value: string | null | undefined, choices: readonly T[], otherwise: T): T =>
     choices.find(c => c === value) ?? otherwise
   return {
-    search: get('search') ?? '',
+    search: get('search') ?? get('q') ?? '', // the API calls it q
     os: oneOf(get('os'), ['iOS', 'macOS', 'tvOS', 'visionOS', 'watchOS', ''] as const, ''),
     category: oneOf(get('category'), ['Configuration Profile', 'Declarative', ''] as const, ''),
     status: oneOf(get('status'), ['all', 'new', 'deprecated'] as const, 'all'),

@@ -111,6 +111,7 @@ export async function GET(request: Request) {
         // Set if q found nothing and something close to it was searched for instead.
         ...(searched !== q && { corrected: searched }),
         os,
+        ...(searchParams.get('os') && !os && { unknownOS: searchParams.get('os') }),
         category: selectedCategory,
         status: statusFilter,
       },

@@ -19,7 +19,7 @@ export default function SamplePanel({ samples, policy }: { samples: Sample[]; po
   const [index, setIndex] = useState(0)
   const [ids, setIds] = useState<string[]>([])
   // Only in the browser: the page itself is cached and shared by everyone.
-  useEffect(() => setIds([crypto.randomUUID(), crypto.randomUUID()].map(u => u.toUpperCase())), [])
+  useEffect(() => setIds(Array.from({ length: 4 }, () => crypto.randomUUID().toUpperCase())), [])
   const sample = samples[index]!
   const text = useMemo(() => sample.text.replace(UUID_MARK, mark => ids[Number(mark.slice(-1)) - 1] ?? mark), [sample, ids])
 

@@ -1,4 +1,5 @@
 import { COMMON_NAMES } from './commonNames'
+import { equivalents } from './equivalents'
 import type { PolicySummary } from './policyTypes'
 
 // Search and filtering shared by the policy list and /api/search, so both give the same answers.
@@ -44,16 +45,18 @@ function indexPolicy(policy: PolicySummary): IndexedPolicy {
 }
 
 // Words that say what to do with a feature and not which one: "block AirDrop", "how to turn off Siri".
-const FILLER = new Set('how to do i a an the of on in for with my turn off block prevent stop disable enable allow force require set configure policy setting settings mac macs iphone ipad device devices user users'.split(' '))
-const withoutFiller = (term: string) => searchWords(term).filter(w => !FILLER.has(w)).join(' ')
+const FILLER = new Set('how to do i a an the of on in for with my turn off block prevent stop disable enable allow force require set configure policy setting settings mac macs hide show digit digits day days iphone ipad device devices user users'.split(' '))
+const withoutFiller = (term: string) => searchWords(term).filter(w => !FILLER.has(w) && !/^\d+$/.test(w)).join(' ')
+/** Without the s that makes a word plural. */
+const singular = (text: string) => text.replace(/(?<=[^\Ws]{3})s\b/g, '')
 
 /** The settings, or whole policies (with no key), that a common name stands for. A long enough start of one counts too. */
 function commonTargets(phrase: string): Array<[payloadType: string, key?: string]> {
-  const plain = withoutFiller(phrase)
+  const plain = singular(withoutFiller(phrase))
   if (plain.length < 3) return []
   return COMMON_NAMES.filter(([names]) => names.some(n => { 
-    const name = normalise(n)
-    return name === phrase || name === plain || withoutFiller(name) === plain || (plain.length > 4 && (name.startsWith(phrase) || name.startsWith(plain)))
+    const name = singular(normalise(n))
+    return name === phrase || name === plain || singular(withoutFiller(name)) === plain || (plain.length > 4 && (name.startsWith(phrase) || name.startsWith(plain)))
   })).flatMap(([, targets]) => targets)
 }
 
@@ -122,11 +125,20 @@ export function filterPolicies<P extends PolicySummary>(
     return true
   })
   if (!searchTerm.trim()) return filtered
-  return filtered
+  const ranked = filtered
     .map(policy => ({ policy, score: scorePolicy(policy, searchTerm) }))
     .filter(m => m.score > 0)
     .sort((a, b) => b.score - a.score || a.policy.title.localeCompare(b.policy.title))
-    .map(m => m.policy)
+  // What to use now comes before the deprecated policy it replaces, unless that was asked for by its identifier.
+  for (const old of ranked.filter(m => m.policy.isDeprecated && m.score < 1000)) {
+    const newer = equivalents(old.policy.payloadType)
+    const moved = ranked.filter((m, i) => newer.includes(m.policy.payloadType) && i > ranked.indexOf(old))
+    for (const m of moved) {
+      ranked.splice(ranked.indexOf(m), 1)
+      ranked.splice(ranked.indexOf(old), 0, m)
+    }
+  }
+  return ranked.map(m => m.policy)
 }
 
 /** The keys in a policy that match a search, best first. They show why a policy was found. */
@@ -202,6 +214,7 @@ export function resolveSearch(policies: PolicySummary[], term: string): string {
     let best = word
     let bestScore = Infinity
     for (const [candidate, uses] of known) {
+      if (word === `${candidate}s`) continue // a plural isn't a mistake: "teams" isn't "team"
       const d = distance(word, candidate, limit)
       const score = d - Math.min(uses, 99) / 100
       if (d <= limit && score < bestScore) { best = candidate; bestScore = score }

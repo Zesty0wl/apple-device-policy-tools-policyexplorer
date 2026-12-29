@@ -10,11 +10,29 @@ export interface RelatedPolicy {
   /** Settings that link the two. They belong to the policy being viewed for `uses`, and to this one for `usedBy`. */
   settings: string[]
 }
-export interface Related { uses: RelatedPolicy[]; mentions: RelatedPolicy[]; usedBy: RelatedPolicy[]; mentionedBy: RelatedPolicy[] }
+export interface Related { together: RelatedPolicy[]; uses: RelatedPolicy[]; mentions: RelatedPolicy[]; usedBy: RelatedPolicy[]; mentionedBy: RelatedPolicy[] }
 
-// Payloads that hold a certificate or get one. Settings such as PayloadCertificateUUID point to one of them.
-const CERTIFICATES = ['com.apple.security.pkcs12', 'com.apple.security.acme', 'com.apple.security.scep', 'com.apple.ADCertificate.managed', 'com.apple.security.pkcs1', 'com.apple.security.root', 'com.apple.security.pem']
+// Settings such as PayloadCertificateUUID point to another payload in the profile. Apple's files only say so in prose.
+// One that proves who the device is needs a payload with a private key. One that decides who to trust doesn't.
+const IDENTITIES = ['com.apple.security.pkcs12', 'com.apple.security.acme', 'com.apple.security.scep', 'com.apple.ADCertificate.managed']
+const AUTHORITIES = ['com.apple.security.root', 'com.apple.security.pem', 'com.apple.security.pkcs1']
 const POINTS_TO_CERTIFICATE = /certificate(anchor)?uuids?$/i
+const TRUST = /anchor|pinning|issuer|cacertificate/i
+
+function certificateLinks(policies: PolicySummary[]): PolicyRelationship[] {
+  return policies.flatMap(p => {
+    const settings = p.keys.map(k => k.key).filter(k => POINTS_TO_CERTIFICATE.test(k))
+    const link = (targets: string[], evidence: string[]): PolicyRelationship[] =>
+      evidence.length ? targets.map(target => ({ id: `certificate:${p.payloadType}:${target}`, source: p.payloadType, target, kind: 'asset', evidence })) : []
+    return [...link(IDENTITIES, settings.filter(k => !TRUST.test(k))), ...link(AUTHORITIES, settings.filter(k => TRUST.test(k)))]
+  })
+}
+
+// Often needed together, though Apple's files don't link them.
+const TOGETHER: Array<[string, string]> = [
+  ['com.apple.system-extension-policy', 'com.apple.TCC.configuration-profile-policy'],
+  ['com.apple.MCX.FileVault2', 'com.apple.security.FDERecoveryKeyEscrow'],
+]
 
 /** Policies that Apple's definitions link to or from one policy. Each appears once, under its strongest link. */
 export function relatedPolicies(id: string, relationships: PolicyRelationship[], policies: PolicySummary[]): Related {
@@ -27,10 +45,13 @@ export function relatedPolicies(id: string, relationships: PolicyRelationship[],
       seen.add(r[to])
       return [{ id: r[to], title: displayTitle(other.title), identifier: other.identifier ?? r[to], deprecated: !!other.isDeprecated, settings: kind === 'asset' ? r.evidence : [] }]
     }).sort((a, b) => a.title.localeCompare(b.title))
-  const certificateKeys = byId.get(id)?.keys.map(k => k.key).filter(k => POINTS_TO_CERTIFICATE.test(k)) ?? []
-  const certificates = certificateKeys.length ? CERTIFICATES.flatMap((c): PolicyRelationship[] => [{ id: c, source: id, target: c, kind: 'asset', evidence: certificateKeys }]) : []
-  relationships = [...relationships, ...certificates]
+  const together = TOGETHER.filter(pair => pair.includes(id)).map((pair): PolicyRelationship => {
+    const other = pair.find(p => p !== id)!
+    return { id: other, source: id, target: other, kind: 'status', evidence: [] }
+  })
+  relationships = [...relationships.filter(r => r.kind !== 'status'), ...certificateLinks(policies), ...together]
   return {
+    together: pick('status', 'source', 'target'),
     uses: pick('asset', 'source', 'target'),
     usedBy: pick('asset', 'target', 'source'),
     mentions: pick('reference', 'source', 'target'),

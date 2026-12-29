@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { settingRows } from '../src/lib/policyRows'
 import type { PolicyDefinition, PolicyKey } from '../src/lib/policyTypes'
 import { parseBlocks, parseInline, plainText } from '../src/lib/richText'
-import { buildStarter } from '../src/lib/starter'
+import { recipes } from '../src/lib/recipes'
+import { buildStarters, type Starter } from '../src/lib/starter'
 
 const key = (name: string, type: string, rest: Partial<PolicyKey> = {}): PolicyKey => ({ key: name, type, presence: 'optional', content: '', ...rest })
 const policy = (payloadkeys: PolicyKey[], payload: Partial<PolicyDefinition['payload']> = { payloadtype: 'com.apple.test' }): PolicyDefinition => ({
@@ -43,16 +44,22 @@ describe('starter files', () => {
     key('Skipped', '<string>'),
   ]
   it('writes a profile', () => {
-    const { text, required } = buildStarter(policy(keys))!
-    expect(required).toBe(4)
+    const [{ text, size }] = buildStarters(policy(keys)) as [Starter]
+    expect(size).toBe(4)
     for (const part of ['<false/>', 'a&lt;b', '<real>1</real>', '<data>UkVQTEFDRQ==</data>', '<string>Test &amp; more</string>', '<string>com.apple.test</string>']) expect(text).toContain(part)
     expect(text).not.toContain('Skip')
   })
   it('writes a declaration, and nothing for reference pages', () => {
-    const { text, format } = buildStarter(policy(keys, { payloadtype: undefined, declarationtype: 'com.apple.configuration.test' }))!
+    const [{ text, format }] = buildStarters(policy(keys, { payloadtype: undefined, declarationtype: 'com.apple.configuration.test' })) as [Starter]
     expect(format).toBe('json')
     expect(JSON.parse(text)).toMatchObject({ Type: 'com.apple.configuration.test', Payload: { On: false, Mode: 'a<b', Size: 1, List: [{ Cert: 'UkVQTEFDRQ==' }] } })
-    expect(buildStarter(policy(keys, { payloadtype: 'CommonPayloadKeys' }))).toBeNull()
+    expect(buildStarters(policy(keys, { payloadtype: 'CommonPayloadKeys' }))).toEqual([])
+  })
+  it('offers a ready-made sample only while Apple still defines every key in it', () => {
+    const type = 'com.apple.system-extension-policy'
+    const any = key('ANY', '<array>', { subkeys: [key('Item', '<string>')] })
+    expect(recipes(type, [key('AllowedSystemExtensions', '<dictionary>', { subkeys: [any] })])).toHaveLength(1)
+    expect(recipes(type, [key('Renamed', '<dictionary>', { subkeys: [any] })])).toEqual([])
   })
 })
 

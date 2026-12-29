@@ -110,6 +110,7 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
                 q: { type: ['string', 'null'] },
                 corrected: { type: 'string', description: 'Present only if q matched nothing and this was searched for instead.' },
                 os: { type: ['string', 'null'] },
+                unknownOS: { type: 'string', description: 'Present only if os was not a known platform, so was ignored.' },
                 category: { type: ['string', 'null'] },
                 status: { type: 'string' },
               },

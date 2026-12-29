@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { openBranch } from '@/lib/policyData'
@@ -26,6 +27,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return pageMetadata({ title, description, path: `/report?${params}` })
 }
 
+/** Lets a long identifier wrap after a dot, not in the middle of a word. */
+const breakable = (identifier: string) => identifier.split(/(?<=\.)/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)
+
 const INTRO: Record<Change, string> = {
   new: 'Added in this version.',
   deprecated: 'Still works, but Apple plans to remove it. Where there’s a newer equivalent, it’s named.',
@@ -47,6 +51,7 @@ export default async function ReportPage(props: Props) {
           Policies and settings that Apple added, deprecated or removed{isMajor(report.version) ? ` in any update to version ${report.version}` : ''}.
           {data.branch !== 'release' && ` This is pre-release data (${data.branch}) and may change.`}
         </p>
+        {report.unknownVersion && report.version && <p role="status" className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">Apple’s definitions have no changes in {report.os} {report.unknownVersion}, so this shows {report.version}.</p>}
         <ReportControls report={report} show={show} branch={data.branch} availableBranches={data.availableBranches} />
 
         {shown.length > 1 && (
@@ -74,12 +79,14 @@ export default async function ReportPage(props: Props) {
                 <li key={p.payloadType} className="px-4 py-3 sm:px-5 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6 print:break-inside-avoid">
                   <div>
                     <h3 className="text-sm font-medium"><Link href={href(p)} prefetch={false} className="inline-block py-0.5 text-slate-900 hover:text-indigo-700">{p.title}</Link></h3>
-                    <p className="font-mono text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">{p.identifier}</p>
+                    <p className="font-mono text-xs leading-5 text-slate-600">{breakable(p.identifier)}</p>
                   </div>
-                  {p.version ? (
-                    <p className="mt-1 text-sm leading-6 text-slate-600 lg:mt-0"><span className="font-medium text-slate-900">Whole policy, {report.os} {p.version}.</span> {p.summary}{p.newer.length > 0 && <> Newer equivalent: {p.newer.map((n, i) => <span key={n.id}>{i > 0 && ', '}<Link href={hrefTo(n.id)} prefetch={false} className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">{n.title}</Link></span>)}.</>}</p>
-                  ) : (
-                    <ul className="mt-1.5 space-y-1.5 lg:mt-0">
+                  <div className="mt-1 min-w-0 lg:mt-0">
+                  {p.version && (
+                    <p className="text-sm leading-6 text-slate-600"><span className="font-medium text-slate-900">Whole policy, {report.os} {p.version}.</span> {p.summary}{p.newer.length > 0 && <> Newer equivalent: {p.newer.map((n, i) => <span key={n.id}>{i > 0 && ', '}<Link href={hrefTo(n.id)} prefetch={false} className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">{n.title}</Link></span>)}.</>}</p>
+                  )}
+                  {p.keys.length > 0 && (
+                    <ul className="space-y-1.5">
                       {p.keys.map(k => (
                         <li key={k.key} className="text-sm leading-6 text-slate-600">
                           <Link href={href(p, k.key)} prefetch={false} className="inline-block py-1 font-mono text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{k.key}</Link>
@@ -89,6 +96,7 @@ export default async function ReportPage(props: Props) {
                       ))}
                     </ul>
                   )}
+                  </div>
                 </li>
               ))}
             </ul>

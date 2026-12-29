@@ -70,7 +70,7 @@ Compact, filtered, paginated search. Returns small rows plus a \`detailUrl\`.
 Query parameters:
 - \`q\`        free text; every word must match the title, identifier, description or one key. Best match first. If
              nothing does, a close match is used and \`query.corrected\` says what was searched for
-- \`os\`       one of iOS, macOS, tvOS, watchOS, visionOS
+- \`os\`       one of iOS, macOS, tvOS, watchOS, visionOS. Anything else is ignored and returned as \`query.unknownOS\`
 - \`category\` \`mdm\` (Configuration Profile) or \`ddm\` (Declarative)
 - \`status\`   \`new\` (added in any update to the newest major OS version) or \`deprecated\`
 - \`branch\`   defaults to \`release\`
@@ -108,7 +108,7 @@ curl "${BASE_URL}/api/policy/com.apple.mobiledevice.passwordpolicy?branch=releas
 
 ## Notes
 
-- Matching is case-insensitive substring (not fuzzy/semantic). Try specific
+- Matching is by parts of words, ignoring case. It isn't semantic; spelling is corrected only when nothing matches. Try specific
   terms (e.g. "passcode", "firewall", "softwareupdate") and the payloadType.
 - Data tracks Apple's repo and refreshes hourly; "new"/"deprecated" flags are
   computed against each branch's latest discovered OS versions.

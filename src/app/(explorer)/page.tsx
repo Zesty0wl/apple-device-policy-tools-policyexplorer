@@ -7,11 +7,11 @@ import PolicyExplorerClient from './PolicyExplorerClient'
 export const dynamic = 'force-dynamic'
 
 interface PageProps {
-  searchParams: Promise<Partial<Record<'branch' | 'search', string | string[]>>>
+  searchParams: Promise<Partial<Record<'branch' | 'search' | 'q', string | string[]>>>
 }
 
 export default async function PolicyExplorerPage({ searchParams }: PageProps) {
-  const { branch, search } = firstValues(await searchParams)
+  const { branch, q, search = q } = firstValues(await searchParams)
   const data = await openBranch(branch)
   const policies = await data.policies()
 

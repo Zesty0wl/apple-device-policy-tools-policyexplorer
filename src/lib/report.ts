@@ -19,7 +19,7 @@ export interface ReportPolicy {
   category: string
   platforms: string[]
   fileUrl?: string
-  /** Set if the whole policy changed. Its settings aren't listed then, as they all changed with it. */
+  /** Set if the whole policy changed. Only settings that changed in a different update are listed then. */
   version?: string
   summary: string
   /** For something deprecated or removed: what does the same job now. */
@@ -29,6 +29,8 @@ export interface ReportPolicy {
 export interface Report {
   os: Platform
   version: string
+  /** A version that was asked for but has no changes, or doesn't exist. */
+  unknownVersion?: string
   /** Every version with a change, newest first. */
   versions: string[]
   changes: Record<Change, ReportPolicy[]>
@@ -71,9 +73,9 @@ export function buildReport(policies: PolicySummary[], requestedOS?: string, req
     for (const p of policies) {
       const whole = p[policyField]?.[os]
       const isWhole = matches(whole)
-      const keys = isWhole ? [] : p.keys.flatMap(k => {
+      const keys = p.keys.flatMap(k => {
         const v = k[keyField]?.[os]
-        return matches(v) ? [{ key: k.key, title: k.title === k.key || k.key.endsWith(`.${k.title}`) ? '' : k.title, summary: (change === 'new' ? shorten : inFull)(k.content), version: v }] : []
+        return matches(v) && !(isWhole && v === whole) ? [{ key: k.key, title: k.title === k.key || k.key.endsWith(`.${k.title}`) ? '' : k.title, summary: (change === 'new' ? shorten : inFull)(k.content), version: v }] : []
       })
       if (!isWhole && !keys.length) continue
       // If a setting is new, everything inside it is too.
@@ -88,7 +90,7 @@ export function buildReport(policies: PolicySummary[], requestedOS?: string, req
     return [change, list.sort((a, b) => Number(!!b.version) - Number(!!a.version) || a.title.localeCompare(b.title))]
   })) as Record<Change, ReportPolicy[]>
 
-  return { os, version, versions, changes }
+  return { os, version, unknownVersion: requestedVersion && !known ? requestedVersion.slice(0, 12) : undefined, versions, changes }
 }
 
 /** Choices for a version menu: each major version, followed by its updates. */
