@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+  }
+  /* Native controls and scroll bars match the light design whatever the device prefers. */
+  html {
+    color-scheme: light;
+  }
+}
+
 /*
  * Print styles for the release readiness report (and any other printable view).
  * Elements marked `.no-print` are hidden, and the `.report-print` container is

@@ -126,7 +126,7 @@ export default function RootLayout({
         <Header />
         
         {/* Main content */}
-        {children}
+        <div id="content" tabIndex={-1} className="outline-none">{children}</div>
       </body>
     </html>
   )
