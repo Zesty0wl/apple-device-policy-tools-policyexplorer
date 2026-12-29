@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import Footer from '@/components/Footer'
 import Header from '@/components/Header'
 import { siteUrl } from '@/lib/site'
 import './globals.css'
@@ -127,6 +128,7 @@ export default function RootLayout({
         
         {/* Main content */}
         <div id="content" tabIndex={-1} className="outline-none">{children}</div>
+        <Footer />
       </body>
     </html>
   )

@@ -128,7 +128,10 @@ export default async function PolicyDetail({ searchParams }: Props) {
   const notes = [policy.payload.content, ...(policy.notes ?? []).map(n => [n.title && `**${n.title}**`, n.content].filter(Boolean).join('\n\n'))].filter((n): n is string => !!n?.trim() && n.trim() !== policy.description?.trim())
   const statusItems = policy['related-status-items'] ?? []
   const isDDM = !!policy.payload.declarationtype
-  const same = summary?.payloadIntroduced && policy.isNew ? policy.newOSInfo : undefined
+  // Name every platform that got it in the same yearly release, and not only those whose newest version is the one that added it.
+  const newest = policy.isNew ? Math.max(...platforms.map(p => parseInt(p.introduced))) : 0
+  const newIn = Object.entries(Object.groupBy(platforms.filter(p => newest && parseInt(p.introduced) === newest), p => p.introduced))
+    .map(([version, list]) => `${list!.map(p => p.os).join(', ')} ${version}`).join('; ')
 
   return (
     <main className="min-h-screen bg-slate-100">
@@ -142,7 +145,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-slate-700">{isDDM ? (summary?.category.replace('Declarative ', 'DDM ').toLowerCase().replace('ddm', 'DDM') ?? 'DDM') : 'MDM profile'}</span>
             {branch !== 'release' && <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-amber-900">Pre-release: {branch}</span>}
-            {same && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-800">New in {same}</span>}
+            {newIn && <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-800">New in {newIn}</span>}
             {policy.isDeprecated && <span className="rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-800">Deprecated in {platforms.filter(p => p.deprecated).map(p => `${p.os} ${p.deprecated}`).join(', ')}</span>}
           </div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-3xl">{displayTitle(policy.title)}</h1>

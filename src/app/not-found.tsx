@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import Footer from '@/components/Footer'
 
 export const metadata: Metadata = { title: { absolute: 'Page not found | Apple Device Policy Explorer' }, robots: 'noindex' }
 
@@ -18,7 +17,6 @@ export default function NotFound() {
           <Link href="/" className="mt-4 inline-block text-sm font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">See all policies</Link>
         </div>
       </main>
-      <Footer />
     </>
   )
 }

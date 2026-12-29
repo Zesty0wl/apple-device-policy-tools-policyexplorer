@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { Download } from 'lucide-react'
-import Footer from '@/components/Footer'
 import { pageMetadata } from '@/lib/pageMetadata'
 import { openBranch } from '@/lib/policyData'
 import { BASE_PATH, siteUrl } from '@/lib/site'
@@ -128,7 +127,6 @@ export default async function ForAgentsPage() {
         </div>
         <div className="h-8" />
       </main>
-      <Footer />
     </>
   )
 }
