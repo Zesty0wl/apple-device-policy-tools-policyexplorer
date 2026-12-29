@@ -10,6 +10,12 @@ const GROUPS: Array<{ name: keyof Related; heading: string }> = [
 ]
 const SETTINGS_SHOWN = 2
 
+/** The last part of each setting's path, or the whole path if two would look the same. */
+function shortNames(settings: string[]): string[] {
+  const last = settings.map(s => s.split('.').at(-1)!)
+  return settings.map((s, i) => (last.filter(l => l === last[i]).length > 1 ? s : last[i]!))
+}
+
 export default function RelatedPolicies({ related, branch }: { related: Related; branch: string }) {
   const groups = GROUPS.filter(g => related[g.name].length)
   if (!groups.length) return null
@@ -28,7 +34,7 @@ export default function RelatedPolicies({ related, branch }: { related: Related;
                   {p.deprecated && <span className="ml-1.5 text-xs text-red-800">Deprecated</span>}
                   {name === 'uses' && p.settings.length > 0 && (
                     <span className="block text-xs leading-5 text-slate-600">
-                      in {p.settings.slice(0, SETTINGS_SHOWN).map((s, i) => <span key={s}>{i > 0 && ', '}<a href={`#${encodeURIComponent(s)}`} title={s} className="font-mono underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{s.split('.').at(-1)}</a></span>)}
+                      in {p.settings.slice(0, SETTINGS_SHOWN).map((s, i) => <span key={s}>{i > 0 && ', '}<a href={`#${encodeURIComponent(s)}`} title={s} className="font-mono underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{shortNames(p.settings)[i]}</a></span>)}
                       {p.settings.length > SETTINGS_SHOWN && ` and ${p.settings.length - SETTINGS_SHOWN} more`}
                     </span>
                   )}

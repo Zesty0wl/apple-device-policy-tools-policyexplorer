@@ -1,5 +1,6 @@
 import type { PolicyRelationship } from './policyGraph'
 import type { PolicySummary } from './policyTypes'
+import { ETHERNET } from './recipes'
 import { displayTitle } from './utils'
 
 export interface RelatedPolicy {
@@ -19,12 +20,23 @@ const AUTHORITIES = ['com.apple.security.root', 'com.apple.security.pem', 'com.a
 const POINTS_TO_CERTIFICATE = /certificate(anchor)?uuids?$/i
 const TRUST = /anchor|pinning|issuer|cacertificate/i
 
+// Two that aren't identities: they encrypt FileVault's recovery key.
+const RECOVERY_KEY: Record<string, { setting: string; targets: string[] }> = {
+  'com.apple.MCX.FileVault2': { setting: 'PayloadCertificateUUID', targets: AUTHORITIES },
+  'com.apple.security.FDERecoveryKeyEscrow': { setting: 'EncryptCertPayloadUUID', targets: ['com.apple.security.pkcs1'] },
+}
+
 function certificateLinks(policies: PolicySummary[]): PolicyRelationship[] {
   return policies.flatMap(p => {
-    const settings = p.keys.map(k => k.key).filter(k => POINTS_TO_CERTIFICATE.test(k))
     const link = (targets: string[], evidence: string[]): PolicyRelationship[] =>
-      evidence.length ? targets.map(target => ({ id: `certificate:${p.payloadType}:${target}`, source: p.payloadType, target, kind: 'asset', evidence })) : []
-    return [...link(IDENTITIES, settings.filter(k => !TRUST.test(k))), ...link(AUTHORITIES, settings.filter(k => TRUST.test(k)))]
+      targets.map(target => ({ id: `certificate:${p.payloadType}:${target}`, source: p.payloadType, target, kind: 'asset', evidence }))
+    const recovery = RECOVERY_KEY[p.payloadType]
+    if (recovery) return link(recovery.targets, [recovery.setting])
+    // Apple lists no settings for these, but they take the same certificates as Wi-Fi.
+    if (ETHERNET[p.payloadType]) return link([...IDENTITIES, ...AUTHORITIES], [])
+    const settings = p.keys.map(k => k.key).filter(k => POINTS_TO_CERTIFICATE.test(k))
+    const [trust, identity] = [settings.filter(k => TRUST.test(k)), settings.filter(k => !TRUST.test(k))]
+    return [...(identity.length ? link(IDENTITIES, identity) : []), ...(trust.length ? link(AUTHORITIES, trust) : [])]
   })
 }
 
@@ -33,6 +45,7 @@ const TOGETHER: Array<[string, string]> = [
   ['com.apple.system-extension-policy', 'com.apple.TCC.configuration-profile-policy'],
   ['com.apple.MCX.FileVault2', 'com.apple.security.FDERecoveryKeyEscrow'],
 ]
+
 
 /** Policies that Apple's definitions link to or from one policy. Each appears once, under its strongest link. */
 export function relatedPolicies(id: string, relationships: PolicyRelationship[], policies: PolicySummary[]): Related {

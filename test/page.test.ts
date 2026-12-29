@@ -1,3 +1,6 @@
+import { relatedPolicies } from '../src/lib/related'
+import { sampleProblem } from '../src/lib/sampleCheck'
+import type { PolicySummary } from '../src/lib/policyTypes'
 import { describe, expect, it } from 'vitest'
 import { settingRows } from '../src/lib/policyRows'
 import type { PolicyDefinition, PolicyKey } from '../src/lib/policyTypes'
@@ -59,6 +62,7 @@ describe('starter files', () => {
     const type = 'com.apple.system-extension-policy'
     const any = key('ANY', '<array>', { subkeys: [key('Item', '<string>')] })
     expect(recipes(type, [key('AllowedSystemExtensions', '<dictionary>', { subkeys: [any] })])).toHaveLength(1)
+    expect(recipes('com.apple.firstethernet.managed', [key('ANY', '<any>')])[0]?.values.Interface).toBe('FirstEthernet')
     expect(recipes(type, [key('Renamed', '<dictionary>', { subkeys: [any] })])).toEqual([])
   })
 })
@@ -77,5 +81,20 @@ describe("Apple's descriptions", () => {
   it('reads code, bold and web links, and leaves anything else alone', () => {
     expect(parseInline('If `x`, **do** [this](https://a.b/c) not [that](javascript:1)').map(p => p.type)).toEqual(['text', 'code', 'text', 'bold', 'text', 'link', 'text'])
     expect(plainText('If `x`,\n**do** it')).toBe('If x, do it')
+  })
+})
+
+describe("Apple's examples and links", () => {
+  it('warns when an example turns Gatekeeper off or uses a deprecated setting', () => {
+    const file = (body: string) => `<plist><dict><key>PayloadContent</key><array><dict>${body}<key>PayloadType</key><string>com.test</string></dict></array><key>PayloadType</key><string>Configuration</string></dict></plist>`
+    expect(sampleProblem(file('<key>EnableAssessment</key>\n<false/>'), 'com.test', [key('EnableAssessment', '<boolean>')])).toMatch(/turns Gatekeeper off/)
+    expect(sampleProblem(file('<key>Old</key><true/>'), 'com.test', [key('Old', '<boolean>', { supportedOS: { iOS: { deprecated: '27.0' } } })])).toMatch(/Old, which Apple has deprecated/)
+    expect(sampleProblem(file('<key>Fine</key><true/>'), 'com.test', [key('Fine', '<boolean>')])).toBeUndefined()
+  })
+  it('links the FileVault recovery key to certificates, not device identities', () => {
+    const summary = (payloadType: string, keys: string[] = []) => ({ payloadType, title: payloadType, supportedOS: ['macOS'], keys: keys.map(k => ({ key: k })) }) as unknown as PolicySummary
+    const policies = [summary('com.apple.MCX.FileVault2', ['PayloadCertificateUUID']), summary('com.apple.wifi.managed', ['PayloadCertificateUUID']), summary('com.apple.security.scep'), summary('com.apple.security.pkcs1')]
+    expect(relatedPolicies('com.apple.MCX.FileVault2', [], policies).uses.map(p => p.id)).toEqual(['com.apple.security.pkcs1'])
+    expect(relatedPolicies('com.apple.wifi.managed', [], policies).uses.map(p => p.id)).toEqual(['com.apple.security.scep'])
   })
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { notAPolicy } from '@/lib/commonNames'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react'
 import Link from 'next/link'
@@ -33,6 +34,9 @@ const compare: Record<Column, (a: PolicySummary, b: PolicySummary) => number> = 
   settings: (a, b) => (a.settingCount ?? 0) - (b.settingCount ?? 0),
   status: (a, b) => STATUS_ORDER.indexOf(statusOf(a)) - STATUS_ORDER.indexOf(statusOf(b)),
 }
+
+/** The policy last opened from the list, so that going back returns keyboard focus to it. */
+let opened: string | null = null
 
 export default function PolicyExplorerClient({ list, matches, availableBranches, branch, ready }: Props) {
   const router = useRouter()
@@ -75,6 +79,11 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
     written.current = now
     setFilters(readFilters(name => params.get(name)))
   }, [params])
+
+  useEffect(() => {
+    if (opened) document.querySelector<HTMLElement>(`[data-policy="${CSS.escape(opened)}"]`)?.focus({ preventScroll: true })
+    opened = null
+  }, [])
 
   // "/" goes to the search box, as on most reference sites.
   useEffect(() => {
@@ -231,7 +240,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
         <Empty title="Searching settings…"><p>This takes a moment the first time.</p></Empty>
       ) : results.length === 0 ? (
         <Empty title={query ? `Nothing matches “${query}”` : 'No policies match these filters'}>
-          <p>{query ? 'Try fewer words, or part of a setting’s name, such as “AirDrop” or “passcode”.' : 'Try removing one.'}</p>
+          <p>{notAPolicy(query) ?? (query ? 'Try fewer words, or part of a setting’s name, such as “AirDrop” or “passcode”.' : 'Try removing one.')}</p>
           <button type="button" onClick={clear} className="mt-3 min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900">Show all policies</button>
         </Empty>
       ) : (
@@ -253,7 +262,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
                 return (
                   <tr key={p.payloadType} className="relative transition-colors hover:bg-slate-50">
                     <td className="px-4 py-2.5 align-top">
-                      <Link href={detail(p)} prefetch={false} className="font-medium text-slate-900 after:absolute after:inset-0 hover:text-indigo-700">
+                      <Link href={detail(p)} prefetch={false} data-policy={p.payloadType} onClick={() => { opened = p.payloadType }} className="font-medium text-slate-900 after:absolute after:inset-0 hover:text-indigo-700">
                         <Highlight text={p.title} query={query} />
                       </Link>
                       <div className="font-mono text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]"><Highlight text={p.identifier ?? p.payloadType} query={query} /></div>
