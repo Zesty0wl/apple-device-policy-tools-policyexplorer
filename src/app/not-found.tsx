@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import NotFoundEvent from '@/components/NotFoundEvent'
 
 export const metadata: Metadata = { title: { absolute: 'Page not found | Apple Device Policy Explorer' }, robots: 'noindex' }
 
 export default function NotFound() {
   return (
     <>
+      <NotFoundEvent />
       <main className="min-h-[60vh] bg-slate-100 px-4 py-16">
         <div className="mx-auto max-w-xl rounded-lg border border-slate-300 bg-white p-6 shadow-sm sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Page not found</h1>

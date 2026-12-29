@@ -92,7 +92,7 @@ These are in `wrangler.jsonc`, under `vars`.
 |---|---|
 | `SITE_URL` | Public address including `/policy-explorer`, used in links, metadata and API documentation |
 | `NOINDEX` | `"true"` asks search engines not to list the site |
-| `QWA_SITE`, `QWA_SCRIPT_URL` | Site name and script address for Quick Web Analytics. Leave empty for no analytics |
+| `QWA_SITE`, `QWA_SCRIPT_URL` | Site name and script address for Quick Web Analytics. Leave empty for no analytics. Each policy is recorded as its own page, `/detail/<policy>` |
 
 ## Develop
 

@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import { recordedAddress } from '../src/lib/analytics'
 import { availability, inheritSupport } from '../src/lib/availability'
 import { filterPolicies, getMatchingKeys, resolveSearch } from '../src/lib/policyFilter'
 import { filterQuery, initialMatches, listItem, readFilters, searchIndex, withIndex } from '../src/lib/policyList'
 import { relatedPolicies } from '../src/lib/related'
 import { sampleProblem } from '../src/lib/sampleCheck'
 import type { PolicySummary } from '../src/lib/policyTypes'
+
+describe('page names in analytics', () => {
+  const at = (path: string) => recordedAddress(`https://example.com/policy-explorer${path}`).replace('https://example.com/policy-explorer', '')
+  it('gives each policy its own page, and keeps campaign tags', () => {
+    expect(at('/detail?type=com.apple.wifi.managed&utm_source=news')).toBe('/detail/com.apple.wifi.managed?type=com.apple.wifi.managed&utm_source=news')
+    expect(at('/detail/?type=a%2Fb')).toBe('/detail/a%2Fb?type=a%2Fb')
+  })
+  it('leaves other pages alone', () => {
+    for (const path of ['', '?search=wifi', '/detail', '/report?type=x', '/for-agents']) expect(at(path)).toBe(path)
+  })
+})
 
 describe('related policies', () => {
   it('lists each policy once, under its strongest link', () => {

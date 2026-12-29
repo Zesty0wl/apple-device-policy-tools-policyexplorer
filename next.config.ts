@@ -11,6 +11,8 @@ const config: NextConfig = {
   async redirects() {
     return [
       { source: '/', destination: BASE_PATH, basePath: false, permanent: false },
+      // How analytics names a policy's page, so its links there work.
+      { source: '/detail/:type', destination: '/detail?type=:type', permanent: true },
       // The graph was removed in December 2026.
       { source: '/graph', has: [{ type: 'query', key: 'policy', value: '(?<policy>.+)' }], destination: '/detail?type=:policy', permanent: true },
       { source: '/graph', destination: '/', permanent: true },

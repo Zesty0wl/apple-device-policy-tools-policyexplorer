@@ -126,7 +126,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
   const lastTracked = useRef('')
   useEffect(() => {
     const term = query.toLowerCase()
-    if (!userSearched.current || term.length < 2 || term === lastTracked.current || (!index && !served)) return
+    if (!userSearched.current || term.length < 2 || term === lastTracked.current || term.includes('@') || (!index && !served)) return
     const timer = setTimeout(() => {
       lastTracked.current = term
       track('Search', { query: term.slice(0, 60), results: results.length })

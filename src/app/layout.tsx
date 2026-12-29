@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import Footer from '@/components/Footer'
 import Header from '@/components/Header'
+import PageViews from '@/components/PageViews'
 import { siteUrl } from '@/lib/site'
 import './globals.css'
 
@@ -117,12 +119,13 @@ export default function RootLayout({
         {/* Discovery hints for AI agents: overview + machine-readable API contract */}
         <link rel="alternate" type="text/markdown" href={asset('/llms.txt')} title="LLM/agent overview" />
         <link rel="alternate" type="application/json" href={asset('/openapi.json')} title="OpenAPI 3.1 spec" />
-        {/* Quick Web Analytics, if it's configured */}
+        {/* Quick Web Analytics, if it's configured. PageViews records the pages (data-manual). */}
         {process.env.QWA_SITE && process.env.QWA_SCRIPT_URL && (
-          <script defer src={process.env.QWA_SCRIPT_URL} data-site={process.env.QWA_SITE} data-analytics=""></script>
+          <script defer src={process.env.QWA_SCRIPT_URL} data-site={process.env.QWA_SITE} data-manual="" data-analytics=""></script>
         )}
       </head>
       <body className={inter.className}>
+        <Suspense><PageViews /></Suspense>
         {/* Header with logo and navigation */}
         <Header />
         
