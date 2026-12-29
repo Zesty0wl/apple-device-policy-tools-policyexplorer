@@ -12,7 +12,7 @@ import type { PolicyGraphData } from '../lib/policyGraph'
 // A version is never changed once written, and the manifest is written last, so readers always see a whole update.
 
 /** Bump to rebuild everything after changing what's stored. */
-export const DATA_VERSION = '2.0.0'
+export const DATA_VERSION = '2.1.0'
 export const MANIFEST_KEY = 'manifest.json'
 
 export interface BranchVersion {
@@ -43,7 +43,7 @@ export interface BranchIndex {
   allVersions: { [os: string]: string[] }
   /** Definition file name (without .yaml) -> position of its directory in POLICY_DIRECTORIES. */
   files: Record<string, number>
-  /** Payload type -> file name, where they differ. */
+  /** Payload or declaration type -> file name, where they differ. */
   aliases: Record<string, string>
 }
 

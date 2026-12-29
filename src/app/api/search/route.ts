@@ -1,5 +1,5 @@
 import { openBranch } from '@/lib/policyData'
-import { filterPolicies, getMatchingKeys, isWordMatch } from '@/lib/policyFilter'
+import { filterPolicies, getMatchingKeys } from '@/lib/policyFilter'
 import { siteUrl } from '@/lib/site'
 
 // Force dynamic rendering to prevent static generation caching
@@ -77,6 +77,7 @@ export async function GET(request: Request) {
 
       const item: Record<string, unknown> = {
         payloadType: policy.payloadType,
+        identifier: policy.identifier ?? policy.payloadType,
         title: policy.title,
         description: policy.description,
         category: policy.category,
@@ -91,11 +92,9 @@ export async function GET(request: Request) {
 
       // Surface WHY a policy matched a text query without dumping every key.
       if (q) {
-        const allMatching = (policy.keys || []).filter(k =>
-          isWordMatch(k.key, q) || isWordMatch(k.title, q) || isWordMatch(k.content, q)
-        )
-        item.matchedKeyCount = allMatching.length
-        item.matchedKeys = getMatchingKeys(policy, q, 5).map(k => ({ key: k.key, title: k.title }))
+        const matching = getMatchingKeys(policy, q, Infinity)
+        item.matchedKeyCount = matching.length
+        item.matchedKeys = matching.slice(0, 5).map(k => ({ key: k.key, title: k.title }))
       }
 
       return item

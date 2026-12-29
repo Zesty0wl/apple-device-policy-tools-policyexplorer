@@ -52,10 +52,11 @@ Read-only JSON API. Use **`curl` via `Bash`** for API calls (you need raw JSON;
 | `GET /openapi.json` | Machine-readable contract. |
 
 **Search semantics — read this; it's the #1 cause of empty results.**
-- `q` is a **literal, case-insensitive substring** over title, description,
-  `payloadType`, and key name/title/content. **Not fuzzy, not semantic.**
-  Natural phrases routinely return nothing (e.g. `q=full disk access` → 0 hits).
-- So **decompose the user's words into Apple's vocabulary** and try several
+- `q` is split into words. **Every word must match** the policy (title,
+  identifier, description) or one of its keys. Case and hyphens are ignored
+  (`wifi` = `Wi-Fi`), and the best match comes first. It is **not semantic**:
+  extra words that Apple doesn't use return nothing.
+- So keep queries short, use **Apple's vocabulary**, and try several
   queries: a plain feature word (`bluetooth`, `firewall`, `passcode`,
   `softwareupdate`), the Apple key/service name (`SystemPolicyAllFiles`,
   `allowBluetoothModification`), and the `payloadType` itself (`com.apple.TCC`).
@@ -123,7 +124,8 @@ curl -s "{{SITE_URL}}/api/policy/com.apple.applicationaccess?branch=release" | j
 
 ## 2. Data model
 
-**Compact search row** (`/api/search` → `results[]`): `payloadType`, `title`,
+**Compact search row** (`/api/search` → `results[]`): `payloadType`,
+`identifier` (what to put in the profile or declaration), `title`,
 `description`, `category`, `supportedOS[]`, `keyCount`, `isNew`, `isDeprecated`,
 `newOSInfo?`, `deprecatedOSInfo?`, `detailUrl`, plus `matchedKeys[]` +
 `matchedKeyCount` when `q` is set. `newOSInfo`/`deprecatedOSInfo` are strings
@@ -131,7 +133,8 @@ that include the **version**, e.g. `"macOS 27.0"`, `"iOS 26.0, macOS 26.1"` —
 read them to answer version questions without a drill-down.
 
 **Full record** (`/api/policy/{payloadType}`): top-level `title`, `description`,
-`notes`, `payload`, `payloadkeys[]`, `isDeprecated`, and `isNew`/`newOSInfo`
+`notes`, `examples[]` (Apple's sample files, with their `text`), `payload`,
+`payloadkeys[]`, `isDeprecated`, and `isNew`/`newOSInfo`
 when applicable. **There is no top-level `payloadType`** — read
 `payload.payloadtype` (MDM) or `payload.declarationtype` (DDM). DDM declarations
 also include `related-status-items` (the status-channel items they report on).

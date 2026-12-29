@@ -1,122 +1,130 @@
 import type { PolicySummary } from './policyTypes'
 
-// Shared policy filtering used by BOTH the human UI (PolicyExplorerClient) and
-// the agent-facing /api/search endpoint, so both apply identical semantics.
-// Extracted verbatim from PolicyExplorerClient so search results match the
-// "Showing N of M" the UI shows for the same filters.
+// Search and filtering shared by the policy list, the graph and /api/search, so all three give the same answers.
 
 export interface PolicyFilterOptions {
   searchTerm?: string
   selectedOS?: string | null
-  // Raw category string: 'Configuration Profile' for an exact match, or
-  // 'Declarative' to match any of the declarative categories.
+  /** 'Configuration Profile' for an exact match, or 'Declarative' for any kind of declaration. */
   selectedCategory?: string | null
   statusFilter?: 'all' | 'new' | 'deprecated'
 }
 
-// Case-insensitive substring match (NOT fuzzy) — the explorer's match semantics.
-export function isWordMatch(text: string | undefined | null, searchTerm: string): boolean {
-  if (!text || !searchTerm) return false
-  return text.toLowerCase().includes(searchTerm.toLowerCase())
+type Key = PolicySummary['keys'][number]
+
+// What admins call things, where Apple's definitions use another name.
+const COMMON_NAMES: Array<[phrases: string[], payloadTypes: string[]]> = [
+  [['pppc', 'tcc', 'full disk access', 'screen recording permission', 'accessibility permission'], ['com.apple.TCC.configuration-profile-policy']],
+  [['kext', 'kernel extension'], ['com.apple.syspolicy.kernel-extension-policy']],
+  [['system extension', 'sysext'], ['com.apple.system-extension-policy']],
+  [['gatekeeper'], ['com.apple.systempolicy.control', 'com.apple.systempolicy.managed']],
+  [['login items', 'background items'], ['com.apple.servicemanagement']],
+  [['platform sso', 'psso', 'single sign-on'], ['com.apple.extensiblesso']],
+  [['kiosk', 'single app mode'], ['com.apple.app.lock']],
+  [['disk encryption', 'filevault'], ['com.apple.MCX.FileVault2', 'com.apple.security.FDERecoveryKeyEscrow']],
+  [['password policy', 'pin code'], ['passcode.settings', 'com.apple.mobiledevice.passwordpolicy']],
+  [['os update', 'software update', 'forced update'], ['softwareupdate.enforcement.specific', 'softwareupdate.settings', 'com.apple.SoftwareUpdate']],
+]
+
+/** Lower case, with hyphens inside words dropped, so "wifi" and "Wi-Fi" are the same. */
+export const normalise = (text: string): string => text.toLowerCase().replace(/(?<=[\p{L}\p{N}])[-\u2010\u2011](?=[\p{L}\p{N}])/gu, '')
+
+export const searchWords = (term: string): string[] => [...new Set(normalise(term).split(/[\s,;"“”]+/).filter(Boolean))]
+
+interface IndexedKey { key: Key; name: string; path: string; title: string; all: string }
+interface IndexedPolicy { title: string; types: string[]; head: string; description: string; keys: IndexedKey[] }
+
+const indexed = new WeakMap<PolicySummary, IndexedPolicy>()
+
+function indexPolicy(policy: PolicySummary): IndexedPolicy {
+  let entry = indexed.get(policy)
+  if (entry) return entry
+  const title = normalise(policy.title || '')
+  const types = [policy.payloadType, policy.identifier].filter((t): t is string => !!t).map(normalise)
+  entry = {
+    title,
+    types,
+    head: [title, ...types].join('\n'),
+    description: normalise(policy.description || ''),
+    keys: (policy.keys || []).map(key => {
+      const path = normalise(key.key || '')
+      const keyTitle = normalise(key.title || '')
+      return { key, path, name: path.slice(path.lastIndexOf('.') + 1), title: keyTitle, all: `${path}\n${keyTitle}\n${normalise(key.content || '')}` }
+    }),
+  }
+  indexed.set(policy, entry)
+  return entry
 }
 
-// Pure filter — returns the matching policies rather than mutating React state.
-export function filterPolicies(
-  policies: PolicySummary[],
-  { searchTerm = '', selectedOS = null, selectedCategory = null, statusFilter = 'all' }: PolicyFilterOptions
-): PolicySummary[] {
-  let filtered = policies
+const hasAll = (text: string, words: string[]) => words.every(w => text.includes(w))
 
-  // Filter by search term - search in title, description, payloadType, and individual keys
-  if (searchTerm && searchTerm.trim().length > 0) {
-    filtered = filtered.filter(policy => {
-      const titleMatch = policy.title && isWordMatch(policy.title, searchTerm)
-      const descriptionMatch = policy.description && isWordMatch(policy.description, searchTerm)
-      const payloadTypeMatch = policy.payloadType && isWordMatch(policy.payloadType, searchTerm)
-      const keysMatch = policy.keys && policy.keys.some(key =>
-        (key.key && isWordMatch(key.key, searchTerm)) ||
-        (key.title && isWordMatch(key.title, searchTerm)) ||
-        (key.content && isWordMatch(key.content, searchTerm))
-      )
+/** How well a key matches, or 0. Words may be shared between the key and the name of its policy ("wifi password"). */
+function scoreKey(entry: IndexedPolicy, key: IndexedKey, words: string[], phrase: string): number {
+  if (key.name === phrase || key.path === phrase || key.title === phrase) return 800
+  if (hasAll(key.name, words)) return 500
+  if (hasAll(`${key.path}\n${key.title}`, words)) return 420
+  const own = words.filter(w => key.all.includes(w))
+  if (own.length === words.length) return 120
+  if (!own.length || !words.every(w => own.includes(w) || entry.head.includes(w))) return 0
+  // The rest of the words name the policy.
+  return own.every(w => `${key.path}\n${key.title}`.includes(w)) ? 450 : 100
+}
 
-      return titleMatch || descriptionMatch || payloadTypeMatch || keysMatch
-    })
-  }
+/** How well a policy matches a search, or 0 if it doesn't. */
+export function scorePolicy(policy: PolicySummary, term: string): number {
+  const words = searchWords(term)
+  if (!words.length) return 1
+  const phrase = normalise(term.trim())
+  const entry = indexPolicy(policy)
 
-  // Filter by OS (single selection)
-  if (selectedOS) {
-    filtered = filtered.filter(policy =>
-      policy.supportedOS.includes(selectedOS)
-    )
-  }
+  let score = 0
+  if (entry.types.includes(phrase)) score = 1000
+  else if (entry.title === phrase) score = 950
+  else if (phrase.length > 2 && COMMON_NAMES.some(([names, types]) => types.includes(policy.payloadType) && names.some(n => normalise(n).startsWith(phrase)))) score = 900
+  else if (entry.title.startsWith(phrase)) score = 700
+  else if (hasAll(entry.title, words)) score = 600
+  else if (hasAll(entry.head, words)) score = 550
+  else if (hasAll(`${entry.head}\n${entry.description}`, words)) score = 200
+  if (score >= 800) return score
+  for (const key of entry.keys) score = Math.max(score, scoreKey(entry, key, words, phrase))
+  return score
+}
 
-  // Filter by category
-  if (selectedCategory) {
-    filtered = filtered.filter(policy => {
-      if (selectedCategory === 'Declarative') {
-        return policy.category.includes('Declarative')
-      } else {
-        return policy.category === selectedCategory
-      }
-    })
-  }
-
-  // Filter by status (new/deprecated)
-  if (statusFilter === 'new') {
-    // Include policies that are new at the payload level OR have any new keys
-    filtered = filtered.filter(policy =>
-      policy.isNew || (policy.keys && policy.keys.some(key => key.isNew))
-    )
-
-    // If OS is selected, filter to new items for that OS
-    if (selectedOS) {
-      filtered = filtered.filter(policy => {
-        // Check if the policy itself is new for this OS
-        if (policy.isNew && policy.newOSInfo && policy.newOSInfo.includes(selectedOS)) {
-          return true
-        }
-        // Check individual keys
-        if (policy.keys) {
-          return policy.keys.some(key =>
-            key.isNew && key.newOSInfo && key.newOSInfo.includes(selectedOS)
-          )
-        }
-        return false
-      })
+/** The policies that match every filter. With a search term, the best match comes first. */
+export function filterPolicies<P extends PolicySummary>(
+  policies: P[],
+  { searchTerm = '', selectedOS = null, selectedCategory = null, statusFilter = 'all' }: PolicyFilterOptions,
+): P[] {
+  const filtered = policies.filter(policy => {
+    if (selectedOS && !policy.supportedOS.includes(selectedOS)) return false
+    if (selectedCategory && (selectedCategory === 'Declarative' ? !policy.category.includes('Declarative') : policy.category !== selectedCategory)) return false
+    if (statusFilter === 'deprecated') {
+      return selectedOS ? !!policy.payloadDeprecated?.[selectedOS] : !!policy.isDeprecated
     }
-  } else if (statusFilter === 'deprecated') {
-    filtered = filtered.filter(policy => policy.isDeprecated)
-  }
-
+    if (statusFilter === 'new') {
+      const isNew = (item: { isNew?: boolean; newOSInfo?: string }) => !!item.isNew && (!selectedOS || !!item.newOSInfo?.includes(selectedOS))
+      return isNew(policy) || !!policy.keys?.some(isNew)
+    }
+    return true
+  })
+  if (!searchTerm.trim()) return filtered
   return filtered
+    .map(policy => ({ policy, score: scorePolicy(policy, searchTerm) }))
+    .filter(m => m.score > 0)
+    .sort((a, b) => b.score - a.score || a.policy.title.localeCompare(b.policy.title))
+    .map(m => m.policy)
 }
 
-// Keys within a policy that match the search term, ranked (exact key match first,
-// then title, then content) and capped. Used to surface WHY a policy matched
-// without returning its full key set.
-export function getMatchingKeys(
-  policy: PolicySummary,
-  searchTerm: string,
-  limit = 3
-): PolicySummary['keys'] {
-  if (!searchTerm || !policy.keys || searchTerm.trim().length === 0) return []
-
-  return policy.keys.filter(key => {
-    const keyMatches = key.key && isWordMatch(key.key, searchTerm)
-    const titleMatches = key.title && isWordMatch(key.title, searchTerm)
-    const contentMatches = key.content && isWordMatch(key.content, searchTerm)
-
-    return keyMatches || titleMatches || contentMatches
-  })
-  .sort((a, b) => {
-    // Prioritize exact key matches, then title matches, then content matches
-    const aKeyMatch = a.key && isWordMatch(a.key, searchTerm)
-    const bKeyMatch = b.key && isWordMatch(b.key, searchTerm)
-
-    if (aKeyMatch && !bKeyMatch) return -1
-    if (!aKeyMatch && bKeyMatch) return 1
-
-    return 0
-  })
-  .slice(0, limit)
+/** The keys in a policy that match a search, best first. They show why a policy was found. */
+export function getMatchingKeys(policy: PolicySummary, searchTerm: string, limit = 3): PolicySummary['keys'] {
+  const words = searchWords(searchTerm)
+  if (!words.length) return []
+  const phrase = normalise(searchTerm.trim())
+  const entry = indexPolicy(policy)
+  return entry.keys
+    .map(k => ({ key: k.key, score: scoreKey(entry, k, words, phrase) }))
+    .filter(m => m.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(m => m.key)
 }

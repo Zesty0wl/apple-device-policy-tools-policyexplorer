@@ -130,3 +130,15 @@ export function enrichPolicy(policyDef: PolicyDefinition, latestVersions: { [os:
     payloadkeys: policyDef.payloadkeys && processKeys(policyDef.payloadkeys, isDeprecated, latestVersions),
   }
 }
+
+/** Puts the text of Apple's sample files into the record that lists them. */
+export function addExamples(policy: PolicyDefinition, texts: Map<string, string>): PolicyDefinition {
+  if (!Array.isArray(policy.examples)) return policy
+  return {
+    ...policy,
+    examples: policy.examples.map(example => ({
+      ...example,
+      files: example.files?.map(f => (texts.has(f.file) ? { ...f, text: texts.get(f.file) } : f)),
+    })),
+  }
+}

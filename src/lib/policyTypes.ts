@@ -1,6 +1,9 @@
 export interface PolicySummary {
   title: string
+  /** Unique name used in addresses. For declarations this is Apple's file name, e.g. passcode.settings. */
   payloadType: string
+  /** What goes in the profile or declaration, e.g. com.apple.configuration.passcode.settings. Not always unique. */
+  identifier?: string
   description: string
   supportedOS: string[]
   keyCount: number
@@ -50,12 +53,21 @@ export interface PolicyKey {
   default?: any
   content: string
   range?: {
-    min: number
-    max: number
+    min?: number
+    max?: number
   }
   supportedOS?: {
     [key: string]: any
   }
+  rangelist?: unknown[]
+  format?: string
+  subtype?: string
+  valuetype?: string
+  repetition?: { min?: number; max?: number }
+  combinetype?: string
+  assettypes?: string[]
+  'asset-content-types'?: string[]
+  subkeytype?: string
   subkeys?: PolicyKey[]
   isPayloadDeprecated?: boolean
   payloadDeprecatedOSInfo?: string
@@ -72,7 +84,12 @@ export interface PolicyDefinition {
     supportedOS: {
       [key: string]: any
     }
+    content?: string
+    apply?: string
   }
+  notes?: Array<{ title?: string; content?: string }>
+  examples?: Array<{ title?: string; files?: Array<{ file: string; description?: string; text?: string }> }>
+  'related-status-items'?: Array<{ 'status-items'?: string[]; note?: string }>
   payloadkeys: PolicyKey[]
   isDeprecated?: boolean
   isNew?: boolean

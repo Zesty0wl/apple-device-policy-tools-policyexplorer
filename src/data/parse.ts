@@ -1,5 +1,6 @@
 import * as yaml from 'js-yaml'
 import type { PolicySummary } from '../lib/policyTypes'
+import { availability } from '../lib/availability'
 import { compareVersions } from '../lib/versions'
 
 export type OSVersions = { [os: string]: string }
@@ -37,6 +38,9 @@ export function isPolicyFile(path: string): boolean {
   const slash = path.lastIndexOf('/')
   return path.endsWith('.yaml') && POLICY_DIRECTORIES.some(d => d.path === path.slice(0, slash))
 }
+
+/** True for Apple's sample profiles and declarations. */
+export const isExampleFile = (path: string): boolean => path.startsWith('examples/') && /\.(plist|json|mobileconfig|xml)$/.test(path)
 
 /** Turns one branch's definition files into policy summaries. */
 export function parseBranch(files: SourceFile[], branch: string, sha: string): ParsedBranch {
@@ -241,45 +245,14 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
         payloadType = baseFileName
       }
 
-      // Only include OS that are actually supported (not 'n/a')
-      supportedOS = Object.entries(policyDef.payload.supportedOS || {})
-        .filter(([os, config]: [string, any]) => {
-          if (os === 'ANY') return false
-          if (!['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'].includes(os)) return false
-
-          // Check if the OS is actually supported (not 'n/a')
-          if (config && typeof config === 'object') {
-            return config.introduced !== 'n/a' && config.introduced !== null
-          }
-          return true
-        })
-        .map(([os]) => os)
+      supportedOS = availability(policyDef.payload.supportedOS).map(a => a.os)
 
       payloadKeys = policyDef.payloadkeys || []
     } else {
       // Declarative policy or other structure
       payloadType = fileName.replace('.yaml', '')
 
-      // Try to extract supported OS from various possible locations
-      if (policyDef.supportedOS) {
-        supportedOS = Object.entries(policyDef.supportedOS)
-          .filter(([os, config]: [string, any]) => {
-            if (!['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'].includes(os)) return false
-
-            // Check if the OS is actually supported (not 'n/a')
-            if (config && typeof config === 'object') {
-              return config.introduced !== 'n/a' && config.introduced !== null
-            }
-            return true
-          })
-          .map(([os]) => os)
-      } else if (policyDef.platforms) {
-        supportedOS = Object.keys(policyDef.platforms)
-          .filter(os => ['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'].includes(os))
-      } else {
-        // Default to common platforms for declarative policies
-        supportedOS = ['iOS', 'macOS']
-      }
+      supportedOS = availability(policyDef.payload?.supportedOS ?? policyDef.supportedOS).map(a => a.os)
 
       // Try to extract keys from various possible locations
       payloadKeys = policyDef.payloadkeys || policyDef.properties || policyDef.keys || []
@@ -312,6 +285,7 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
     return {
       title: policyDef.title,
       payloadType: payloadType,
+      identifier: policyDef.payload?.payloadtype || policyDef.payload?.declarationtype || payloadType,
       description: policyDef.description || '',
       supportedOS,
       keyCount: Array.isArray(payloadKeys) ? payloadKeys.length : 0,

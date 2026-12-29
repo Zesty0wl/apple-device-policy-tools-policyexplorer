@@ -1,7 +1,7 @@
 import { buildPolicyGraph, type GraphSource } from '../lib/policyGraph'
-import { enrichPolicy } from './detail'
+import { addExamples, enrichPolicy } from './detail'
 import { downloadCommit, listBranches, type Branch } from './github'
-import { parseBranch, POLICY_DIRECTORIES, type ParsedBranch } from './parse'
+import { isExampleFile, parseBranch, POLICY_DIRECTORIES, type ParsedBranch } from './parse'
 import { DATA_VERSION, detailKey, MANIFEST_KEY, type BranchIndex, type BranchVersion, type Manifest, type PolicyStats } from './store'
 
 export interface RefreshResult {
@@ -17,6 +17,7 @@ export interface Source {
   downloadCommit: typeof downloadCommit
 }
 
+const MAX_EXAMPLE = 40_000 // characters
 const STALE_AFTER = 60 * 60 * 1000
 
 async function put(bucket: R2Bucket, key: string, value: unknown): Promise<void> {
@@ -51,15 +52,18 @@ async function buildBranch(bucket: R2Bucket, branch: Branch, previous: BranchVer
     files: {},
     aliases: {},
   }
+  const examples = new Map(files.filter(f => isExampleFile(f.path) && f.text.length <= MAX_EXAMPLE).map(f => [f.path, f.text]))
   const details: Array<[string, unknown]> = []
   for (const { directory, fileName, payloadType, document } of parsed.documents) {
     const file = fileName.replace('.yaml', '')
     if (payloadType && payloadType !== file) index.aliases[payloadType] = file
+    const declarationType = document.payload?.declarationtype
+    if (declarationType && declarationType !== file) index.aliases[declarationType] = file
     if (file in index.files) continue
     const detail = enrichPolicy(document, parsed.latestVersions)
     if (!detail) continue
     index.files[file] = POLICY_DIRECTORIES.findIndex(d => d.path === directory)
-    details.push([detailKey(prefix, file), detail])
+    details.push([detailKey(prefix, file), addExamples(detail, examples)])
   }
 
   const byType = new Map(parsed.documents.map(d => [d.payloadType, d.document]))

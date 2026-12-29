@@ -1,4 +1,4 @@
-import { isPolicyFile, type SourceFile } from './parse'
+import { isExampleFile, isPolicyFile, type SourceFile } from './parse'
 import { readTar } from './tar'
 
 const REPO = 'apple/device-management'
@@ -38,7 +38,7 @@ export async function listBranches(): Promise<Branch[]> {
   return parseRefs(new TextDecoder('latin1').decode(await res.arrayBuffer()))
 }
 
-/** Downloads one commit and returns the policy definitions in it. */
+/** Downloads one commit and returns the policy definitions and examples in it. */
 export async function downloadCommit(sha: string): Promise<{ files: SourceFile[]; commitDate: string | null }> {
   const res = await fetch(`https://codeload.github.com/${REPO}/tar.gz/${sha}`, { headers, signal: AbortSignal.timeout(120_000) })
   if (!res.ok || !res.body) throw new Error(`GitHub answered HTTP ${res.status} for commit ${sha.slice(0, 8)}`)
@@ -46,7 +46,7 @@ export async function downloadCommit(sha: string): Promise<{ files: SourceFile[]
   let commitDate: string | null = null
   for await (const entry of readTar(res.body.pipeThrough(new DecompressionStream('gzip') as ReadableWritablePair<Uint8Array, Uint8Array>))) {
     const path = entry.path.slice(entry.path.indexOf('/') + 1) // drop the top folder
-    if (!isPolicyFile(path)) continue
+    if (!isPolicyFile(path) && !isExampleFile(path)) continue
     files.push({ path, text: await entry.text() })
     commitDate ??= new Date(entry.mtime * 1000).toISOString()
   }

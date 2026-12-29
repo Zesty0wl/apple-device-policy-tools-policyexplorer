@@ -2,7 +2,7 @@ import { siteUrl } from './site'
 
 // Version of the API CONTRACT (the endpoint shapes below), independent of the
 // cache's storage-schema version. Bump when the request/response shape changes.
-const API_VERSION = '1.0.0'
+const API_VERSION = '1.1.0'
 
 // Hand-authored OpenAPI 3.1 spec for the agent-facing endpoints. Built per
 // request so the live data version / last-updated stamp stay accurate, while
@@ -40,7 +40,7 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
           description:
             'Returns small result rows plus a detailUrl. Drill into a payloadType with GET /api/policy/{payloadType} for full keys.',
           parameters: [
-            { name: 'q', in: 'query', required: false, description: 'Free-text, case-insensitive substring over title, description, payloadType, and keys.', schema: { type: 'string' } },
+            { name: 'q', in: 'query', required: false, description: 'Free text. Every word must match the policy (title, identifier, description) or one of its keys. Case and hyphens are ignored; best match first.', schema: { type: 'string' } },
             { name: 'os', in: 'query', required: false, description: 'Filter to a platform.', schema: { type: 'string', enum: ['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'] } },
             { name: 'category', in: 'query', required: false, description: 'mdm = Configuration Profile; ddm = Declarative declarations.', schema: { type: 'string', enum: ['mdm', 'ddm'] } },
             { name: 'status', in: 'query', required: false, description: 'Filter to newly introduced or deprecated policies.', schema: { type: 'string', enum: ['new', 'deprecated'] } },
@@ -67,7 +67,7 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
           description:
             'The authoritative record: every key with type, default, description, and per-OS introduced/deprecated versions. Use this when generating a policy.',
           parameters: [
-            { name: 'payloadType', in: 'path', required: true, description: "e.g. 'com.apple.mobiledevice.passwordpolicy' or a DDM type like 'passcode.settings'.", schema: { type: 'string' } },
+            { name: 'payloadType', in: 'path', required: true, description: "e.g. 'com.apple.mobiledevice.passwordpolicy' or a declaration: 'com.apple.configuration.passcode.settings' or 'passcode.settings'.", schema: { type: 'string' } },
             { name: 'branch', in: 'query', required: false, schema: { type: 'string', default: 'release' } },
           ],
           responses: {
@@ -125,7 +125,8 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
         SearchResultItem: {
           type: 'object',
           properties: {
-            payloadType: { type: 'string' },
+            payloadType: { type: 'string', description: 'Unique name to use with /api/policy/{payloadType}.' },
+            identifier: { type: 'string', description: 'The PayloadType or declaration Type to put in the profile or declaration.' },
             title: { type: 'string' },
             description: { type: 'string' },
             category: { type: 'string' },

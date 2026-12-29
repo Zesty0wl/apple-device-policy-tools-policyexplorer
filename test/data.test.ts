@@ -130,13 +130,22 @@ payload:
 const passcode = `title: Passcode
 payload:
   declarationtype: com.apple.configuration.passcode.settings
+  supportedOS:
+    iOS: { introduced: '15.0' }
+    tvOS: { introduced: n/a }
+    watchOS: { introduced: '10.0' }
 payloadkeys: []
+examples:
+- title: Configuration example
+  files:
+  - file: examples/passcode.json
 `
 const FILES: SourceFile[] = [
   { path: 'declarative/declarations/configurations/passcode.settings.yaml', text: passcode },
   { path: 'mdm/profiles/com.apple.dock.yaml', text: dock },
   { path: 'mdm/profiles/com.apple.MCX(WiFi).yaml', text: wifi },
   { path: 'mdm/profiles/broken.yaml', text: 'a: [' },
+  { path: 'examples/passcode.json', text: '{"Type":"x"}' },
 ]
 
 describe("parsing Apple's definitions", () => {
@@ -149,9 +158,13 @@ describe("parsing Apple's definitions", () => {
     })
     expect(parsed.skipped).toEqual(['mdm/profiles/broken.yaml'])
   })
+  it("reads a declaration's platforms and real identifier", () => {
+    expect(parsed.policies[2]).toMatchObject({ supportedOS: ['iOS', 'watchOS'], identifier: 'com.apple.configuration.passcode.settings' })
+    expect(parsed.policies[0]).toMatchObject({ payloadType: 'com.apple.MCX(WiFi)', identifier: 'com.apple.MCX' })
+  })
   it('marks what is new in the latest version, including in subkeys', () => {
-    expect(parsed.latestVersions).toEqual({ macOS: '27.0' })
-    expect(parsed.allVersions).toEqual({ macOS: ['27.0', '10.9', '10.7'] })
+    expect(parsed.latestVersions).toEqual({ macOS: '27.0', iOS: '15.0', watchOS: '10.0' })
+    expect(parsed.allVersions).toEqual({ macOS: ['27.0', '10.9', '10.7'], iOS: ['15.0'], watchOS: ['10.0'] })
     expect(parsed.policies[0]).toMatchObject({ isNew: true, newOSInfo: 'macOS 27.0', isDeprecated: true, deprecatedOSInfo: 'macOS 27.0' })
     expect(parsed.policies[1]!.keys.map(k => [k.key, k.isNew, k.deprecated])).toEqual([
       ['size', false, undefined], ['apps', true, undefined], ['apps.name', false, { macOS: '15.0' }],
@@ -200,6 +213,9 @@ describe('refreshing the stored data', () => {
     const index = await (await b.get(`${first.branches[0]!.prefix}index.json`))!.json() as BranchIndex
     expect(index).toMatchObject({ stats: { total: 3, totalKeys: 2 }, files: { 'com.apple.dock': 0, 'passcode.settings': 1 } })
     expect(b.objects.has(`${first.branches[0]!.prefix}detail/com.apple.MCX(WiFi).json`)).toBe(true)
+    expect(index.aliases['com.apple.configuration.passcode.settings']).toBe('passcode.settings')
+    const detail = await (await b.get(`${first.branches[0]!.prefix}detail/passcode.settings.json`))!.json()
+    expect(detail.examples[0].files[0].text).toBe('{"Type":"x"}')
 
     b.age()
     expect(await run(b, source({ release: '1', seed: '3' }))).toMatchObject({ unchanged: ['release'], updated: [{ branch: 'seed' }] })
