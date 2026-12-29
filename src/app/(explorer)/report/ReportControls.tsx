@@ -58,7 +58,7 @@ export default function ReportControls({ report, show, branch, availableBranches
           <select className={`mt-1 ${select}`} value={report.version} onChange={e => go({ version: e.target.value })}>
             {versionChoices(report.versions).map(({ major, updates }) => (
               <optgroup key={major} label={`${report.os} ${major}`}>
-                <option value={major}>{major}, all updates</option>
+                <option value={major}>All of {major}</option>
                 {updates.map(v => <option key={v}>{v}</option>)}
               </optgroup>
             ))}

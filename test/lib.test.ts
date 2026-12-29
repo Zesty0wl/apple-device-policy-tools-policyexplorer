@@ -107,7 +107,7 @@ describe('searching', () => {
   it('corrects typing mistakes, and drops words like "block", only when nothing else is found', () => {
     expect(resolveSearch(all, 'camera')).toBe('camera')
     expect(resolveSearch(all, 'cmaera')).toBe('camera')
-    expect(resolveSearch(all, 'how to block camera')).toBe('camera')
+    expect(resolveSearch(all, 'how to block restrictions')).toBe('restrictions')
     expect(resolveSearch(all, 'zzzzzz')).toBe('zzzzzz')
     expect(initialMatches(all, 'restirctions')).toMatchObject({ term: 'restirctions', used: 'restrictions' })
   })

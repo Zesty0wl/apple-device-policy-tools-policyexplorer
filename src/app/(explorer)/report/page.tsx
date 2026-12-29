@@ -73,7 +73,7 @@ export default async function ReportPage(props: Props) {
               {report.changes[change].map(p => (
                 <li key={p.payloadType} className="px-4 py-3 sm:px-5 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6 print:break-inside-avoid">
                   <div>
-                    <h3 className="text-sm font-medium"><Link href={href(p)} prefetch={false} className="text-slate-900 hover:text-indigo-700">{p.title}</Link></h3>
+                    <h3 className="text-sm font-medium"><Link href={href(p)} prefetch={false} className="inline-block py-0.5 text-slate-900 hover:text-indigo-700">{p.title}</Link></h3>
                     <p className="font-mono text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">{p.identifier}</p>
                   </div>
                   {p.version ? (
@@ -82,7 +82,7 @@ export default async function ReportPage(props: Props) {
                     <ul className="mt-1.5 space-y-1.5 lg:mt-0">
                       {p.keys.map(k => (
                         <li key={k.key} className="text-sm leading-6 text-slate-600">
-                          <Link href={href(p, k.key)} prefetch={false} className="font-mono text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{k.key}</Link>
+                          <Link href={href(p, k.key)} prefetch={false} className="inline-block py-1 font-mono text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{k.key}</Link>
                           {isMajor(report.version) && <span className="ml-2 whitespace-nowrap text-xs">{report.os} {k.version}</span>}
                           {(k.summary || k.title) && <span className="block">{k.summary || k.title}</span>}
                         </li>

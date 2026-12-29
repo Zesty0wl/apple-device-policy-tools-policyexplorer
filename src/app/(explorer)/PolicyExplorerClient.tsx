@@ -243,7 +243,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
                 {header('type', 'Type', 'hidden w-20 sm:table-cell')}
                 <th scope="col" className="hidden w-64 px-4 py-1.5 font-medium md:table-cell">Platforms</th>
                 {header('status', 'Status', 'hidden w-32 lg:table-cell')}
-                {header('settings', 'Settings', 'w-24 text-right')}
+                {header('settings', 'Settings', 'hidden w-24 text-right sm:table-cell')}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -260,6 +260,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 md:hidden">
                         <span className="sm:hidden">{isDDM(p) ? 'DDM' : 'MDM'}</span>
                         <span>{p.supportedOS.join(', ')}</span>
+                        <span className="sm:hidden">{p.settingCount} {p.settingCount === 1 ? 'setting' : 'settings'}</span>
                       </div>
                       {status && <div className="mt-1 lg:hidden"><Status status={status} /></div>}
                       {keys.length > 0 && (
@@ -277,7 +278,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
                     <td className="hidden px-4 py-2.5 align-top text-slate-700 sm:table-cell">{isDDM(p) ? 'DDM' : 'MDM'}</td>
                     <td className="hidden px-4 py-2.5 align-top text-slate-700 md:table-cell">{p.supportedOS.join(', ')}</td>
                     <td className="hidden px-4 py-2.5 align-top lg:table-cell">{status && <Status status={status} />}</td>
-                    <td className="px-4 py-2.5 text-right align-top tabular-nums text-slate-700">{p.settingCount}</td>
+                    <td className="hidden px-4 py-2.5 text-right sm:table-cell align-top tabular-nums text-slate-700">{p.settingCount}</td>
                   </tr>
                 )
               })}

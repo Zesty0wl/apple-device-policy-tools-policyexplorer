@@ -70,6 +70,7 @@
   align-items: center;
   gap: 0.5em;
   text-decoration: none;
+  min-height: 24px;
   font: 400 13px/1 "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #5b626d;
 }
@@ -97,3 +98,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bzwrd-credit__caret { animation: none; }
 }
+
+/* Identifiers in Apple's sentences can be wider than a phone. */
+body { overflow-wrap: break-word; }
