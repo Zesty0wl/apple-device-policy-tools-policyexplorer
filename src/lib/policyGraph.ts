@@ -49,12 +49,6 @@ export interface GraphSource {
   }
 }
 
-export const RELATIONSHIP_LABELS: Record<RelationshipKind, string> = {
-  asset: 'Accepts asset type',
-  reference: 'Apple documentation reference',
-  status: 'Shared status definition',
-}
-
 export function getGraphGroup(policy: Pick<PolicySummary, 'title' | 'payloadType'>): GraphGroupId {
   const name = `${policy.title} ${policy.payloadType}`.toLowerCase()
   if (/software.?update|rapidsecurity|backgroundsecurity/.test(name)) return 'updates'

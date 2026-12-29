@@ -6,7 +6,8 @@ import type { PolicyGraphData } from '../lib/policyGraph'
 //   manifest.json                       which version of each branch is current
 //   data/<version>/index.json           counts, OS versions and file names
 //   data/<version>/policies.json        every policy summary
-//   data/<version>/graph.json           the visual graph
+//   data/<version>/graph.json           policies and the links between them, for /api/policy-graph
+//   data/<version>/relationships.json   the links alone
 //   data/<version>/detail/<file>.json   the full record for one policy
 //
 // A version is never changed once written, and the manifest is written last, so readers always see a whole update.
@@ -51,6 +52,7 @@ export interface StoredData {
   'index.json': BranchIndex
   'policies.json': PolicySummary[]
   'graph.json': PolicyGraphData & { sourceCount: number }
+  'relationships.json': PolicyGraphData['relationships']
 }
 
 export const detailKey = (prefix: string, file: string): string => `${prefix}detail/${file}.json`

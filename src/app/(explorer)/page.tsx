@@ -29,8 +29,7 @@ export default async function PolicyExplorerPage({ searchParams }: PageProps) {
         <p className="mt-1 max-w-prose text-sm leading-6 text-slate-600">
           Every configuration profile payload (MDM) and declaration (DDM) that Apple publishes, checked for changes every
           hour. Use it to plan and check policies for Microsoft Intune, Jamf or any other device management service. You can
-          also see <Link href="/report" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">what changed in each OS version</Link>,{' '}
-          <Link href="/graph" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">how policies relate</Link>, or{' '}
+          also see <Link href="/report" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">what changed in each OS version</Link> or{' '}
           <Link href="/for-agents" className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">give the data to an AI assistant</Link>.
         </p>
       </section>

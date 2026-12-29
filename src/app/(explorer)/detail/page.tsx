@@ -11,15 +11,17 @@ import { hasBranch, openBranch } from '@/lib/policyData'
 import { settingRows } from '@/lib/policyRows'
 import type { PolicyDefinition, PolicySummary } from '@/lib/policyTypes'
 import { pageMetadata } from '@/lib/pageMetadata'
+import { relatedPolicies } from '@/lib/related'
 import { plainText } from '@/lib/richText'
 import { buildStarter } from '@/lib/starter'
 import { displayTitle, OS_ICONS } from '@/lib/utils'
+import RelatedPolicies from './RelatedPolicies'
 import SamplePanel, { type Sample } from './SamplePanel'
 import SettingsList from './SettingsList'
 
 export const dynamic = 'force-dynamic'
 
-type Search = Partial<Record<'type' | 'branch' | 'search' | 'os' | 'category' | 'status' | 'view', string>>
+type Search = Partial<Record<'type' | 'branch' | 'search' | 'os' | 'category' | 'status', string>>
 interface Props { searchParams: Promise<Search> }
 
 interface Found { policy: PolicyDefinition; summary: PolicySummary | undefined; id: string; identifier: string }
@@ -107,16 +109,17 @@ const button = 'inline-flex min-h-9 items-center gap-1.5 rounded-md border borde
 
 export default async function PolicyDetail({ searchParams }: Props) {
   const params = await searchParams
-  const { type, branch = 'release', search = '', os = '', category, status, view } = params
+  const { type, branch = 'release', search = '', os = '', category, status } = params
   const found = await findPolicy(type, branch)
   if (!found) notFound()
   const { policy, summary, identifier, id } = found
+  const data = await openBranch(branch)
+  const related = relatedPolicies(id, await data.relationships(), await data.policies())
 
   const back = new URLSearchParams()
   if (branch !== 'release') back.set('branch', branch)
   for (const [key, value] of Object.entries({ search, os, category, status })) if (value && value !== 'all') back.set(key, value)
-  if (view === 'graph') back.set('policy', id)
-  const backHref = `${view === 'graph' ? '/graph' : '/'}${back.size ? `?${back}` : ''}`
+  const backHref = `/${back.size ? `?${back}` : ''}`
 
   const platforms = availability(policy.payload.supportedOS)
   const columns = requirementColumns(platforms)
@@ -132,7 +135,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
         <Link href={backHref} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {view === 'graph' ? 'Back to graph' : back.size ? 'Back to results' : 'All policies'}
+          {back.size ? 'Back to results' : 'All policies'}
         </Link>
 
         <section className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm sm:p-6">
@@ -154,6 +157,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />{rows.length} {rows.length === 1 ? 'setting' : 'settings'}
               </a>
             )}
+            {Object.values(related).some(r => r.length) && <a href="#related" className={button}>Related policies</a>}
             {branch === 'release' && (
               <a href={appleDocsUrl(policy.title)} target="_blank" rel="noopener noreferrer" className={button}>
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />Apple’s documentation
@@ -239,6 +243,7 @@ export default async function PolicyDetail({ searchParams }: Props) {
         )}
 
         <SettingsList key={`${branch}:${id}`} rows={rows} policy={id} initialSearch={search} initialShow={status ?? ''} initialOS={os} />
+        <RelatedPolicies related={related} branch={branch} />
       </div>
     </main>
   )

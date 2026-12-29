@@ -16,7 +16,7 @@ export async function GET() {
   const base = siteUrl()
   const first = await openBranch()
   const { lastUpdated } = await first.status()
-  const entries = [entry(base, lastUpdated, 'weekly', '1.0'), entry(`${base}/for-agents`, lastUpdated, 'monthly', '0.7'), entry(`${base}/graph`, lastUpdated, 'weekly', '0.5')]
+  const entries = [entry(base, lastUpdated, 'weekly', '1.0'), entry(`${base}/for-agents`, lastUpdated, 'monthly', '0.7')]
   const released = await first.policies()
   for (const os of PLATFORMS) {
     const { version } = buildReport(released, os)

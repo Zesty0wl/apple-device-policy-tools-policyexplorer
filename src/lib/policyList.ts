@@ -1,5 +1,4 @@
 import { filterPolicies, getMatchingKeys, type PolicyFilterOptions } from './policyFilter'
-import type { GraphPolicy } from './policyGraph'
 import type { PolicySummary } from './policyTypes'
 import { displayTitle } from './utils'
 
@@ -38,10 +37,6 @@ export function listItem(p: PolicySummary): PolicySummary {
 
 export const searchIndex = (policies: PolicySummary[]): SearchIndex =>
   policies.map(p => [p.payloadType, [['', '', p.description], ...p.keys.map(k => [k.key, k.title === k.key ? '' : k.title, k.content] as [string, string, string])]])
-
-/** What the graph shows, without the text of settings. */
-export const graphPolicy = (p: GraphPolicy): GraphPolicy =>
-  ({ ...listItem(p), description: p.description, payloadIntroduced: p.payloadIntroduced, group: p.group, connections: p.connections })
 
 /** Puts the setting text back into the list. */
 export function withIndex<P extends PolicySummary>(list: P[], index: SearchIndex): P[] {

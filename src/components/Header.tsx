@@ -7,7 +7,6 @@ import { BASE_PATH } from '@/lib/site'
 const NAV = [
   { name: 'Policies', href: '/', also: '/detail' },
   { name: 'What’s new', href: '/report' },
-  { name: 'Graph', href: '/graph' },
   { name: 'For AI', href: '/for-agents' },
 ]
 

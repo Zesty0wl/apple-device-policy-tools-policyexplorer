@@ -1,6 +1,6 @@
 import type { PolicySummary } from './policyTypes'
 
-// Search and filtering shared by the policy list, the graph and /api/search, so all three give the same answers.
+// Search and filtering shared by the policy list and /api/search, so both give the same answers.
 
 export interface PolicyFilterOptions {
   searchTerm?: string

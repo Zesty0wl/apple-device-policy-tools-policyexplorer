@@ -72,7 +72,9 @@ async function buildBranch(bucket: R2Bucket, branch: Branch, previous: BranchVer
     await Promise.all(details.slice(i, i + 6).map(([key, value]) => put(bucket, key, value)))
   }
   await put(bucket, `${prefix}policies.json`, parsed.policies)
-  await put(bucket, `${prefix}graph.json`, { ...buildPolicyGraph(parsed.policies, sources), sourceCount: sources.length })
+  const graph = buildPolicyGraph(parsed.policies, sources)
+  await put(bucket, `${prefix}graph.json`, { ...graph, sourceCount: sources.length })
+  await put(bucket, `${prefix}relationships.json`, graph.relationships)
   await put(bucket, `${prefix}index.json`, index)
 
   const version: BranchVersion = { name: branch.name, sha: branch.sha, commitDate, prefix }

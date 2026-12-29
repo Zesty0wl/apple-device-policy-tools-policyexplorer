@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { openBranch } from '@/lib/policyData'
 
 const link = 'inline-flex min-h-6 items-center hover:text-slate-900 hover:underline underline-offset-2'
 
 export default async function Footer() {
+  await connection() // or the 404 page would keep the date it was built with
   // A page mustn't fail because its footer can't say when the data was checked.
   const status = await openBranch().then(b => b.status()).catch(() => null)
   const checked = status?.isReady
@@ -16,7 +18,6 @@ export default async function Footer() {
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/" className={link}>Policies</Link>
           <Link href="/report" className={link}>What’s new</Link>
-          <Link href="/graph" className={link}>Graph</Link>
           <Link href="/for-agents" className={link}>For AI</Link>
           <a href="https://github.com/apple/device-management" target="_blank" rel="noopener noreferrer" className={link}>Apple’s source data</a>
         </nav>

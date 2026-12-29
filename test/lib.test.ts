@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { availability, inheritSupport } from '../src/lib/availability'
 import { filterPolicies, getMatchingKeys } from '../src/lib/policyFilter'
 import { filterQuery, initialMatches, listItem, readFilters, searchIndex, withIndex } from '../src/lib/policyList'
+import { relatedPolicies } from '../src/lib/related'
 import type { PolicySummary } from '../src/lib/policyTypes'
+
+describe('related policies', () => {
+  it('lists each policy once, under its strongest link', () => {
+    const p = (payloadType: string): PolicySummary => ({ title: `T:${payloadType}`, payloadType, description: '', supportedOS: [], keyCount: 0, keys: [], category: '' })
+    const link = (kind: 'asset' | 'reference', source: string, target: string, evidence: string[]) => ({ id: `${kind}:${source}:${target}`, kind, source, target, evidence })
+    const r = relatedPolicies('a', [link('reference', 'a', 'b', ['b']), link('asset', 'a', 'b', ['x.y']), link('reference', 'c', 'a', ['a']), link('reference', 'b', 'c', ['c'])], ['a', 'b', 'c'].map(p))
+    expect(r.uses).toEqual([{ id: 'b', title: 'T: b', identifier: 'b', deprecated: false, settings: ['x.y'] }])
+    expect([r.mentions, r.usedBy, r.mentionedBy.map(m => m.id)]).toEqual([[], [], ['c']])
+  })
+})
 
 describe('platform availability', () => {
   const payload = {

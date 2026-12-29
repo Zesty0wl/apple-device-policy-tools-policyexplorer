@@ -49,6 +49,7 @@ export interface BranchData {
   status(): Promise<CacheStatus>
   stats(): Promise<{ total: number; totalKeys: number; byOS: Record<string, number>; byCategory: Record<string, number>; lastUpdated: string; lastChecked: string }>
   graph(): Promise<StoredData['graph.json']>
+  relationships(): Promise<StoredData['relationships.json']>
   detail(payloadType: string): Promise<PolicyDefinition | null>
 }
 
@@ -69,6 +70,9 @@ export async function openBranch(requested?: string | null): Promise<BranchData>
     policiesJson: async () => (version && (await (await (await bucket()).get(`${version.prefix}policies.json`))?.text())) || '[]',
     latestVersions: async () => (await index())?.latestVersions ?? {},
     graph: async () => (version ? load(version, 'graph.json') : { policies: [], relationships: [], sourceCount: 0 }),
+
+    // Data stored before this file existed has none.
+    relationships: async () => (version ? load(version, 'relationships.json').catch(() => []) : []),
 
     async status() {
       const data = await index()

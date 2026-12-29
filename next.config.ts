@@ -9,7 +9,12 @@ const config: NextConfig = {
   // Always put titles and descriptions in <head>. By default only known bots get that, and pages here are cached for everyone.
   htmlLimitedBots: /.*/,
   async redirects() {
-    return [{ source: '/', destination: BASE_PATH, basePath: false, permanent: false }]
+    return [
+      { source: '/', destination: BASE_PATH, basePath: false, permanent: false },
+      // The graph was removed in December 2026.
+      { source: '/graph', has: [{ type: 'query', key: 'policy', value: '(?<policy>.+)' }], destination: '/detail?type=:policy', permanent: true },
+      { source: '/graph', destination: '/', permanent: true },
+    ]
   },
   async rewrites() {
     return [{ source: '/.well-known/openapi.json', destination: '/openapi.json' }]

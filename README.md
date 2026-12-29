@@ -1,8 +1,8 @@
 # Apple Device Policy Explorer
 
 Browse and search every MDM configuration profile payload and Declarative Device Management (DDM) declaration that Apple
-publishes, for iOS, macOS, tvOS, watchOS and visionOS. See which OS version introduced or deprecated each key, what's new
-in the latest release, and how policies refer to each other.
+publishes, for iOS, macOS, tvOS, watchOS and visionOS. See what each setting needs, which OS version added or deprecated
+it, what's new in the latest release, and a sample for most policies.
 
 The data comes from Apple's public [device-management](https://github.com/apple/device-management) repository and is
 checked for changes every hour. The same data is available as a JSON API, with an OpenAPI description and ready-made agent
@@ -15,13 +15,13 @@ It runs entirely on Cloudflare Workers, with no server to look after.
 | Address (under `/policy-explorer`) | What it is |
 |---|---|
 | `/` | Searchable list of policies |
-| `/detail?type=…` | Every key in one policy |
-| `/report` | What's new or deprecated in an OS version |
-| `/graph` | 3D map of policies and how they relate |
+| `/detail?type=…` | One policy: requirements, settings, a sample and related policies |
+| `/report` | What was added, deprecated or removed in an OS version |
 | `/for-agents` | How to use the data with an AI assistant |
 | `/llms.txt`, `/llms-full.txt` | Plain-text overview and index for AI assistants |
 | `/openapi.json` | OpenAPI 3.1 description of the API |
 | `/api/search` | Filtered, paged search |
+| `/api/search-index` | Text of every setting, for searching in the browser |
 | `/api/policy/{payloadType}` | The full record for one policy |
 | `/api/policies`, `/api/policy-graph` | Everything at once |
 | `/api/cache-status` | Counts, and when the data was last checked |
@@ -48,9 +48,9 @@ On request:  browser ──► worker.ts (fetch) ──► Next.js ──► R2
 | `src/lib/` | Reading the stored data, search, and shared helpers |
 | `src/app/` | Pages and API routes |
 | `src/agents/` | Source of the downloadable agent files |
-| `test/` | Tests for the data pipeline |
+| `test/` | Tests for the data, search and report code |
 
-Built with Next.js, React, Tailwind CSS, Three.js and the [OpenNext](https://opennext.js.org/cloudflare) adapter.
+Built with Next.js, React, Tailwind CSS and the [OpenNext](https://opennext.js.org/cloudflare) adapter.
 
 ## Run your own
 
@@ -98,7 +98,7 @@ These are in `wrangler.jsonc`, under `vars`.
 
 ```bash
 npm run preview     # build, then run in the Workers runtime with local storage
-npm test            # data pipeline tests
+npm test            # unit tests
 npm run typecheck
 ```
 
