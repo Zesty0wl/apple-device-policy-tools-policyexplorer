@@ -9,6 +9,8 @@ import { UUID_MARK } from '@/lib/starter'
 export interface Sample {
   name: string
   note?: string
+  /** What's wrong with it, if anything. */
+  problem?: string
   text: string
   fileName: string
 }
@@ -50,6 +52,7 @@ export default function SamplePanel({ samples, policy }: { samples: Sample[]; po
           Download
         </button>
       </div>
+      {sample.problem && <p className="mb-3 max-w-prose rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{sample.problem}</p>}
       {sample.note && <p className="mb-3 max-w-prose text-sm text-slate-600">{sample.note}</p>}
       <pre tabIndex={0} aria-label={sample.name} className="max-h-[28rem] overflow-auto rounded-md bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100 [tab-size:2]">{text}</pre>
     </div>

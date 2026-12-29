@@ -10,6 +10,8 @@ export interface SettingRow {
   key: string
   title: string
   type: string
+  /** It describes each entry in the list it's inside, so its name isn't typed anywhere. */
+  isItem?: boolean
   required: boolean
   default?: string
   content: string
@@ -22,7 +24,9 @@ export interface SettingRow {
   needs: string[]
   supervised: boolean
   newIn?: string
+  /** Platforms where it's deprecated or removed, and the policy as a whole isn't. */
   deprecatedIn?: string
+  removedIn?: string
 }
 
 const COMBINE: Record<string, string> = {
@@ -111,13 +115,17 @@ export function settingRows(policy: PolicyDefinition): SettingRow[] {
     used.set(path, seen + 1)
     const id = seen ? `${path}~${seen + 1}` : path
     const again = repeats(key, ancestors)
-    const deprecated = own.filter(a => a.deprecated)
+    // Only what differs from the policy, which already says so for the whole page.
+    const differs = (a: Availability, field: 'deprecated' | 'removed') => whole.find(p => p.os === a.os)?.[field] !== a[field]
+    const deprecated = own.filter(a => a.deprecated && !a.removed && differs(a, 'deprecated'))
+    const removed = own.filter(a => a.removed && differs(a, 'removed'))
     rows.push({
       id,
       parents,
       key: key.key,
       title: key.title && key.title !== key.key ? key.title : '',
       type: key.type?.replace(/[<>]/g, '') ?? '',
+      isItem: ancestors.at(-1)?.type === '<array>' || undefined,
       required: key.presence === 'required',
       default: key.default === undefined || key.default === null ? undefined : show(key.default),
       content: [key.content, again && `This has the same settings as the \`${key.key}\` that contains it, so it can be nested.`].filter(Boolean).join('\n\n'),
@@ -128,6 +136,7 @@ export function settingRows(policy: PolicyDefinition): SettingRow[] {
       supervised: own.some(a => a.supervised),
       newIn: key.isNew ? key.newOSInfo : undefined,
       deprecatedIn: deprecated.length ? deprecated.map(a => `${a.os} ${a.deprecated}`).join(', ') : undefined,
+      removedIn: removed.length ? removed.map(a => `${a.os} ${a.removed}`).join(', ') : undefined,
     })
     if (!again) for (const child of key.subkeys ?? []) visit(child, support, [...ancestors, key], [...parents, id])
   }

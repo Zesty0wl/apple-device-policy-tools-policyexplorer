@@ -108,6 +108,7 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
               type: 'object',
               properties: {
                 q: { type: ['string', 'null'] },
+                corrected: { type: 'string', description: 'Present only if q matched nothing and this was searched for instead.' },
                 os: { type: ['string', 'null'] },
                 category: { type: ['string', 'null'] },
                 status: { type: 'string' },
@@ -132,10 +133,12 @@ export function buildOpenApiSpec({ dataVersion, lastUpdated }: { dataVersion: st
             category: { type: 'string' },
             supportedOS: { type: 'array', items: { type: 'string' } },
             keyCount: { type: 'integer' },
-            isNew: { type: 'boolean' },
+            isNew: { type: 'boolean', description: 'Added in any update to the newest major OS version. newOSInfo has the versions.' },
             isDeprecated: { type: 'boolean' },
             newOSInfo: { type: 'string' },
             deprecatedOSInfo: { type: 'string' },
+            removed: { type: 'object', additionalProperties: { type: 'string' }, description: 'Present only if removed: the OS version that removed it, by platform.' },
+            newerEquivalents: { type: 'array', items: { type: 'string' }, description: 'payloadType of newer policies that do the same job. Kept by this site, not by Apple.' },
             detailUrl: { type: 'string', format: 'uri', description: 'GET this for the full record.' },
             matchedKeyCount: { type: 'integer', description: 'Present only when q is set: total keys matching the query.' },
             matchedKeys: {

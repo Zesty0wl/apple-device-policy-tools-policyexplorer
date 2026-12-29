@@ -28,6 +28,8 @@ export interface Availability {
   sharedIPad?: Mode
   automatedEnrollment: boolean
   userApproved: boolean
+  /** Only one copy can be on a device. Profiles only. */
+  single: boolean
 }
 
 const isDetails = (value: unknown): value is PlatformDetails => !!value && typeof value === 'object'
@@ -62,9 +64,11 @@ export function availability(support: SupportedOS): Availability[] {
       scopes: Array.isArray(d['allowed-scopes']) ? d['allowed-scopes'] : undefined,
       channels: channels.length ? channels : undefined,
       userEnrollment: d.userenrollment?.mode,
-      sharedIPad: d.sharedipad?.mode,
+      // Declarations list the scopes allowed on Shared iPad. An empty list means none.
+      sharedIPad: d.sharedipad?.mode ?? (Array.isArray(d.sharedipad?.['allowed-scopes']) ? (d.sharedipad['allowed-scopes'].length ? 'allowed' : 'forbidden') : undefined),
       automatedEnrollment: d.requiresdep === true,
       userApproved: d.userapprovedmdm === true,
+      single: d.multiple === false,
     }]
   })
 }

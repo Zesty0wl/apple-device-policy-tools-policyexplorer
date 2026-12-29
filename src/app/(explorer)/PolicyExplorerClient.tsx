@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Highlight from '@/components/Highlight'
 import { track } from '@/lib/analytics'
 import { PLATFORMS } from '@/lib/availability'
-import { filterPolicies, getMatchingKeys } from '@/lib/policyFilter'
+import { filterPolicies, getMatchingKeys, isRemoved, resolveSearch } from '@/lib/policyFilter'
 import { filterOptions, filterQuery, MATCHES_SHOWN, readFilters, withIndex, type InitialMatches, type ListFilters, type SearchIndex } from '@/lib/policyList'
 import type { PolicySummary } from '@/lib/policyTypes'
 import { BASE_PATH } from '@/lib/site'
@@ -25,8 +25,8 @@ type Column = 'title' | 'type' | 'settings' | 'status'
 type Sort = { column: Column; descending: boolean } | null
 
 const isDDM = (p: PolicySummary) => p.category.includes('Declarative')
-const statusOf = (p: PolicySummary) => (p.isDeprecated ? 'Deprecated' : p.isNew ? 'New' : p.keys.some(k => k.isNew) ? 'New settings' : '')
-const STATUS_ORDER = ['New', 'New settings', 'Deprecated', '']
+const statusOf = (p: PolicySummary) => (isRemoved(p) ? 'Removed' : p.isDeprecated ? 'Deprecated' : p.isNew ? 'New' : p.keys.some(k => k.isNew) ? 'New settings' : '')
+const STATUS_ORDER = ['New', 'New settings', 'Deprecated', 'Removed', '']
 const compare: Record<Column, (a: PolicySummary, b: PolicySummary) => number> = {
   title: (a, b) => a.title.localeCompare(b.title),
   type: (a, b) => Number(isDDM(a)) - Number(isDDM(b)),
@@ -42,7 +42,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
   const [index, setIndex] = useState<SearchIndex | null>(null)
   const [indexState, setIndexState] = useState<'idle' | 'loading' | 'failed'>('idle')
   const input = useRef<HTMLInputElement>(null)
-  const query = useDeferredValue(filters.search.trim())
+  const typed = useDeferredValue(filters.search.trim())
 
   const loadIndex = useCallback(async () => {
     if (index || indexState === 'loading') return
@@ -90,7 +90,10 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
 
   const policies = useMemo(() => (index ? withIndex(list, index) : list), [list, index])
   // Until the setting text has loaded, a search from the address uses the server's answer.
-  const served = !index && matches && query === matches.term.trim() ? matches : null
+  const served = !index && matches && typed === matches.term.trim() ? matches : null
+
+  // What's searched for: corrected if what was typed finds nothing.
+  const query = useMemo(() => (served ? served.used : index ? resolveSearch(policies, typed) : typed), [served, index, policies, typed])
 
   // Going back to a search brings back the page as it first loaded, which may not have the server's answer to it.
   const incomplete = !!query && !index && !served
@@ -213,6 +216,7 @@ export default function PolicyExplorerClient({ list, matches, availableBranches,
 
       <div className="mb-2 mt-4 flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-slate-600">
         <p role="status">
+          {query !== typed && <>Nothing matches “{typed}”. Showing results for <strong className="font-medium text-slate-900">{query}</strong>: </>}
           {results.length === list.length ? `${list.length} policies` : `${results.length} of ${list.length} policies`}
           {incomplete && indexState !== 'failed' && ', still loading settings…'}
         </p>
@@ -304,7 +308,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
 
 function Status({ status }: { status: string }) {
   return (
-    <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-medium ${status === 'Deprecated' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+    <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-medium ${status === 'Removed' ? 'border-red-700 bg-red-700 text-white' : status === 'Deprecated' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
       {status}
     </span>
   )

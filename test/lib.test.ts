@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { availability, inheritSupport } from '../src/lib/availability'
-import { filterPolicies, getMatchingKeys } from '../src/lib/policyFilter'
+import { filterPolicies, getMatchingKeys, resolveSearch } from '../src/lib/policyFilter'
 import { filterQuery, initialMatches, listItem, readFilters, searchIndex, withIndex } from '../src/lib/policyList'
 import { relatedPolicies } from '../src/lib/related'
+import { sampleProblem } from '../src/lib/sampleCheck'
 import type { PolicySummary } from '../src/lib/policyTypes'
 
 describe('related policies', () => {
@@ -102,5 +103,29 @@ describe('searching', () => {
     expect(query.get('branch')).toBe('seed_x')
     expect(readFilters(n => query.get(n))).toEqual(filters)
     expect(readFilters(n => ({ os: 'Android', status: 'x' })[n])).toEqual({ search: '', os: '', category: '', status: 'all' })
+  })
+  it('corrects typing mistakes, and drops words like "block", only when nothing else is found', () => {
+    expect(resolveSearch(all, 'camera')).toBe('camera')
+    expect(resolveSearch(all, 'cmaera')).toBe('camera')
+    expect(resolveSearch(all, 'how to block camera')).toBe('camera')
+    expect(resolveSearch(all, 'zzzzzz')).toBe('zzzzzz')
+    expect(initialMatches(all, 'restirctions')).toMatchObject({ term: 'restirctions', used: 'restrictions' })
+  })
+  it('puts removed policies last, unless asked for by identifier', () => {
+    const old = policy('Update', 'com.apple.old', { supportedOS: ['macOS'], payloadRemoved: { macOS: '27.0' } })
+    const now = policy('Update:Settings', 'update.settings', { supportedOS: ['macOS'] })
+    expect(filterPolicies([old, now], { searchTerm: 'update' })[0]).toBe(now)
+    expect(filterPolicies([old, now], { searchTerm: 'com.apple.old' })[0]).toBe(old)
+  })
+})
+
+describe("Apple's samples", () => {
+  const profile = (type: string) => `<plist><dict><key>PayloadType</key><string>${type}</string><key>PayloadType</key>\n<string>Configuration</string></dict></plist>`
+  it('says what is wrong with one', () => {
+    expect(sampleProblem(profile('a'), 'a')).toBeUndefined()
+    expect(sampleProblem(profile('b'), 'a')).toMatch(/is b, not a/)
+    expect(sampleProblem(`<key>New item</key>${profile('a')}`, 'a')).toMatch(/New item/)
+    expect(sampleProblem('{"Type":"a"}', 'a')).toBeUndefined()
+    expect(sampleProblem('"x": 1', 'a')).toMatch(/part of/)
   })
 })

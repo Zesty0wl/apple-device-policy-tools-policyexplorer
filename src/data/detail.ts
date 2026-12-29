@@ -1,4 +1,4 @@
-import { compareVersions } from '../lib/versions'
+import { newIn } from '../lib/versions'
 import type { PolicyDefinition, PolicyKey } from '../lib/policyTypes'
 
 // Helper function to check if the entire payload is deprecated on any OS
@@ -11,40 +11,6 @@ function checkIfPayloadDeprecated(payloadSupportedOS?: { [key: string]: any }): 
            osInfo.deprecated &&
            osInfo.deprecated !== 'n/a'
   })
-}
-
-// Helper function to check if any OS is introduced in the latest version
-function checkIfPayloadNew(payloadSupportedOS?: { [key: string]: any }, latestVersions?: { [key: string]: string }): boolean {
-  if (!payloadSupportedOS || !latestVersions) return false
-
-  return Object.entries(payloadSupportedOS).some(([os, osInfo]) => {
-    if (!osInfo || typeof osInfo !== 'object') return false
-    if (!osInfo.introduced || osInfo.introduced === 'n/a') return false
-
-    const latestVersion = latestVersions[os]
-    if (!latestVersion) return false
-
-    return compareVersions(osInfo.introduced, latestVersion) === 0
-  })
-}
-
-// Helper function to get "new in" OS info
-function getNewOSInfo(payloadSupportedOS?: { [key: string]: any }, latestVersions?: { [key: string]: string }): string {
-  if (!payloadSupportedOS || !latestVersions) return ''
-
-  const newInfo = Object.entries(payloadSupportedOS)
-    .filter(([os, osInfo]) => {
-      if (!osInfo || typeof osInfo !== 'object') return false
-      if (!osInfo.introduced || osInfo.introduced === 'n/a') return false
-
-      const latestVersion = latestVersions[os]
-      if (!latestVersion) return false
-
-      return compareVersions(osInfo.introduced, latestVersion) === 0
-    })
-    .map(([osName, osInfo]) => `${osName} ${(osInfo as any).introduced}`)
-
-  return newInfo.join(', ')
 }
 
 // Helper function to process supportedOS to mark deprecated platforms
@@ -87,9 +53,9 @@ function processKeys(
   }
 
   return keys.map(key => {
-    // Check if this key is new (introduced in latest OS version)
-    const keyIsNew = checkIfPayloadNew(key.supportedOS, latestVersions)
-    const keyNewOSInfo = getNewOSInfo(key.supportedOS, latestVersions)
+    // Check if this key is new (introduced in the newest yearly release)
+    const keyNewOSInfo = newIn(key.supportedOS, latestVersions)
+    const keyIsNew = !!keyNewOSInfo
 
     const processedKey: PolicyKey = {
       ...key,
@@ -121,8 +87,8 @@ export function enrichPolicy(policyDef: PolicyDefinition, latestVersions: { [os:
   return {
     ...policyDef,
     isDeprecated,
-    isNew: checkIfPayloadNew(policyDef.payload.supportedOS, latestVersions) || undefined,
-    newOSInfo: getNewOSInfo(policyDef.payload.supportedOS, latestVersions) || undefined,
+    isNew: !!newIn(policyDef.payload.supportedOS, latestVersions) || undefined,
+    newOSInfo: newIn(policyDef.payload.supportedOS, latestVersions) || undefined,
     payload: {
       ...policyDef.payload,
       supportedOS: processOSInfo(policyDef.payload.supportedOS) || policyDef.payload.supportedOS,

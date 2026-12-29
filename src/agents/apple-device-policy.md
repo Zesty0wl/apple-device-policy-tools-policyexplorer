@@ -154,7 +154,7 @@ also include `related-status-items` (the status-channel items they report on).
   - `isDeprecated` — boolean the API adds for convenience.
   - `supervised: true` — the key **requires a supervised device**.
   - `userenrollment: { mode }`, `sharedipad: { mode }` — `forbidden`/`ignored` ⇒ the key won't take effect under that enrollment. `devicechannel`/`userchannel` — applicable channel.
-- **The API also enriches each key with `isNew` + `newOSInfo`** (computed vs the branch's latest OS), so you can list "keys new in <version>" straight from the record.
+- **The API also enriches each key with `isNew` + `newOSInfo`** (anything added in the branch's newest major OS version, including its updates), so you can list "keys new in <version>" straight from the record.
 - **Availability inheritance** — a key with no `supportedOS` (or no entry for a given OS) **inherits the payload-level `payload.supportedOS`**; treat that as "inherits payload availability," not "unsupported." Only an explicit `introduced: "n/a"` means unsupported.
 - `range` — `{ min, max }` numeric bounds. `rangelist` — array of the only allowed values (enum). Values outside either are invalid.
 - `subkeys` — nested keys for `<dictionary>`/`<array>`; recurse.

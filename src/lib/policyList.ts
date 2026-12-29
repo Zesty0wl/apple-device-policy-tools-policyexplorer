@@ -1,4 +1,4 @@
-import { filterPolicies, getMatchingKeys, type PolicyFilterOptions } from './policyFilter'
+import { filterPolicies, getMatchingKeys, resolveSearch, type PolicyFilterOptions } from './policyFilter'
 import type { PolicySummary } from './policyTypes'
 import { displayTitle } from './utils'
 
@@ -10,6 +10,8 @@ export type SearchIndex = Array<[payloadType: string, keys: Array<[key: string, 
 /** A search the server has already done, for addresses that include one. */
 export interface InitialMatches {
   term: string
+  /** What was searched for, if `term` itself finds nothing. */
+  used: string
   ids: string[]
   keys: Record<string, Array<{ key: string; title: string }>>
 }
@@ -31,6 +33,7 @@ export function listItem(p: PolicySummary): PolicySummary {
     newOSInfo: p.newOSInfo || undefined,
     isDeprecated: p.isDeprecated || undefined,
     payloadDeprecated: p.payloadDeprecated,
+    payloadRemoved: p.payloadRemoved,
     keys: p.keys.filter(k => k.isNew).map(k => ({ key: k.key, title: '', content: '', isNew: true, newOSInfo: k.newOSInfo })),
   }
 }
@@ -50,11 +53,13 @@ export function withIndex<P extends PolicySummary>(list: P[], index: SearchIndex
 }
 
 export function initialMatches(policies: PolicySummary[], term: string): InitialMatches {
-  const found = filterPolicies(policies, { searchTerm: term })
+  const used = resolveSearch(policies, term)
+  const found = filterPolicies(policies, { searchTerm: used })
   return {
     term,
+    used,
     ids: found.map(p => p.payloadType),
-    keys: Object.fromEntries(found.map(p => [p.payloadType, getMatchingKeys(p, term, MATCHES_SHOWN + 1).map(k => ({ key: k.key, title: k.title }))]).filter(([, k]) => k!.length)),
+    keys: Object.fromEntries(found.map(p => [p.payloadType, getMatchingKeys(p, used, MATCHES_SHOWN + 1).map(k => ({ key: k.key, title: k.title }))]).filter(([, k]) => k!.length)),
   }
 }
 

@@ -68,16 +68,17 @@ A full one-line-per-policy index is at ${BASE_URL}/llms-full.txt
 ### GET /api/search
 Compact, filtered, paginated search. Returns small rows plus a \`detailUrl\`.
 Query parameters:
-- \`q\`        free text; every word must match the title, identifier, description or one key. Best match first
+- \`q\`        free text; every word must match the title, identifier, description or one key. Best match first. If
+             nothing does, a close match is used and \`query.corrected\` says what was searched for
 - \`os\`       one of iOS, macOS, tvOS, watchOS, visionOS
 - \`category\` \`mdm\` (Configuration Profile) or \`ddm\` (Declarative)
-- \`status\`   \`new\` or \`deprecated\`
+- \`status\`   \`new\` (added in any update to the newest major OS version) or \`deprecated\`
 - \`branch\`   defaults to \`release\`
 - \`limit\`    default 25, max 100
 - \`offset\`   default 0
 Response: \`{ query, branch, total, limit, offset, count, results[] }\` where each
 result is \`{ payloadType, identifier, title, description, category, supportedOS[], keyCount,
-isNew, isDeprecated, detailUrl, matchedKeys?, matchedKeyCount? }\`.
+isNew, isDeprecated, removed?, newerEquivalents?, detailUrl, matchedKeys?, matchedKeyCount? }\`.
 
 ### GET /api/policy/{payloadType}
 The full policy definition for one payload: all keys with types, defaults,

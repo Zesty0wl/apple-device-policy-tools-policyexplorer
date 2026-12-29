@@ -5,7 +5,7 @@ import { Search, X } from 'lucide-react'
 import CopyButton from '@/components/CopyButton'
 import Highlight from '@/components/Highlight'
 import RichText from '@/components/RichText'
-import { normalise, searchWords } from '@/lib/policyFilter'
+import { commonKeys, normalise, searchWords } from '@/lib/policyFilter'
 import type { SettingRow } from '@/lib/policyRows'
 
 type Show = 'all' | 'required' | 'supervised' | 'new' | 'deprecated'
@@ -23,7 +23,7 @@ const matchesShow: Record<Show, (r: SettingRow) => boolean> = {
   required: r => r.required,
   supervised: r => r.supervised,
   new: r => !!r.newIn,
-  deprecated: r => !!r.deprecatedIn,
+  deprecated: r => !!(r.deprecatedIn || r.removedIn),
 }
 const SHOW_LABELS: Record<Show, string> = { all: 'All', required: 'Required', supervised: 'Supervised', new: 'New', deprecated: 'Deprecated' }
 
@@ -36,27 +36,38 @@ export default function SettingsList({ rows, policy, initialSearch, initialShow,
   // Words from the policy list only carry over if they match something here: "restrictions" finds the policy, not a setting.
   const [search, setSearch] = useState(() => {
     const words = searchWords(initialSearch)
-    return words.length && rows.some(r => matchesWords(r, words)) ? initialSearch : ''
+    return words.length && (commonKeys(policy, initialSearch).length || rows.some(r => matchesWords(r, words))) ? initialSearch : ''
   })
   const [show, setShow] = useState<Show>(() =>
     initialShow in matchesShow && rows.some(matchesShow[initialShow as Show]) ? (initialShow as Show) : 'all')
   const platforms = useMemo(() => [...new Set(rows.flatMap(r => r.platforms.map(p => p.os)))], [rows])
   const [os, setOS] = useState(platforms.some(p => p === initialOS) ? initialOS : '')
   const query = useDeferredValue(search)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return
+      e.preventDefault()
+      input.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const { visible, matched } = useMemo(() => {
     const words = searchWords(query)
+    const byName = commonKeys(policy, query)
     const visible = new Set<string>()
     let matched = 0
     for (const row of rows) {
       if (os && !row.platforms.some(p => p.os === os)) continue
-      if (!matchesShow[show](row) || !matchesWords(row, words)) continue
+      if (!matchesShow[show](row) || !(matchesWords(row, words) || byName.includes(row.id))) continue
       matched++
       visible.add(row.id)
       for (const parent of row.parents) visible.add(parent)
     }
     return { visible, matched }
-  }, [rows, query, show, os])
+  }, [rows, query, show, os, policy])
 
   // A link to one setting must work even if a filter would hide it. The highlight is ours and not :target's, because
   // browsers don't update :target when the page changes without loading.
@@ -89,18 +100,20 @@ export default function SettingsList({ rows, policy, initialSearch, initialShow,
 
   return (
     <section id="settings" aria-labelledby="settings-heading" className="scroll-mt-20 rounded-lg border border-slate-300 bg-white shadow-sm">
-      <div className="space-y-3 border-b border-slate-200 p-4 sm:p-5">
-        <div className="flex items-baseline justify-between gap-4">
+      <div className="flex items-baseline justify-between gap-4 px-4 pb-1 pt-4 sm:px-5 sm:pt-5">
           <h2 id="settings-heading" className="text-lg font-semibold text-slate-900">Settings</h2>
           <p role="status" className="text-sm tabular-nums text-slate-600">
             {filtered ? `${matched} of ${rows.length}` : rows.length}
           </p>
-        </div>
+      </div>
+      {/* Stays on screen. On phones the menus come first and slide under the header, leaving only the search box. */}
+      <div className="sticky top-1 z-20 border-b border-slate-200 bg-white px-4 py-2 sm:top-14 sm:px-5 sm:py-3">
         {rows.length > 5 && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
+            <div className="relative order-last min-w-0 flex-1 basis-full sm:order-first sm:basis-60">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
+                ref={input}
                 type="search"
                 aria-label="Search these settings"
                 placeholder="Search these settings"
@@ -147,7 +160,7 @@ const Setting = memo(function Setting({ row, query, policy, target }: { row: Set
   const depth = Math.min(row.parents.length, 4)
   const link = () => `${location.href.split('#')[0]}#${encodeURIComponent(row.id)}`
   return (
-    <li id={row.id} className={`scroll-mt-20 px-4 py-4 sm:px-5 ${target ? 'bg-indigo-50' : ''}`}>
+    <li id={row.id} className={`scroll-mt-36 px-4 py-4 sm:px-5 ${target ? 'bg-indigo-50' : ''}`}>
       <div className="flex">
         {depth > 0 && <div aria-hidden="true" className="flex shrink-0">{Array.from({ length: depth }, (_, i) => <span key={i} className="-my-4 mr-3 w-px bg-slate-200 sm:mr-5" />)}</div>}
         <div className="min-w-0 flex-1 gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -157,7 +170,8 @@ const Setting = memo(function Setting({ row, query, policy, target }: { row: Set
                 {row.parents.length > 0 && <span className="sr-only">{row.parents.at(-1)}, </span>}
                 <Highlight text={row.key} query={query} />
               </h3>
-              <CopyButton text={row.key} label={`Copy ${row.key}`} event={{ policy, what: 'key' }} />
+              {row.isItem && <span className="ml-1 self-center text-xs text-slate-600">each item</span>}
+              {row.key !== 'ANY' && !row.isItem && <CopyButton text={row.key} label={`Copy ${row.key}`} event={{ policy, what: 'key' }} />}
               <CopyButton icon="link" text={link} label={`Copy a link to ${row.key}`} event={{ policy, what: 'link' }} />
             </div>
             {row.title && <p className="text-sm font-medium text-slate-700"><Highlight text={row.title} query={query} /></p>}
@@ -182,14 +196,15 @@ const Setting = memo(function Setting({ row, query, policy, target }: { row: Set
               <span className="font-medium text-slate-800">{row.type}</span>
               {row.required && <Badge tone="strong">Required</Badge>}
               {row.newIn && <Badge tone="new">New in {row.newIn}</Badge>}
-              {row.deprecatedIn && row.sameAs !== 'policy' && <Badge tone="deprecated">Deprecated in {row.deprecatedIn}</Badge>}
+              {row.removedIn && <Badge tone="removed">Removed in {row.removedIn}</Badge>}
+              {row.deprecatedIn && <Badge tone="deprecated">Deprecated in {row.deprecatedIn}</Badge>}
             </p>
             {row.default !== undefined && <p>Default: <code className="font-mono text-xs text-slate-800 [overflow-wrap:anywhere]">{row.default}</code></p>}
             {row.sameAs === 'policy' && <p>Same platforms as the policy</p>}
             {!row.sameAs && (
               <p className="flex flex-wrap gap-x-3">
                 {row.platforms.length ? row.platforms.map(p => (
-                  <span key={p.os} className="whitespace-nowrap">{p.os} {p.introduced}{p.removed ? `, removed in ${p.removed}` : '+'}</span>
+                  <span key={p.os} className="whitespace-nowrap">{p.os} {p.introduced}{p.removed ? ` until ${p.removed}` : '+'}</span>
                 )) : 'Not available on any current platform'}
               </p>
             )}
@@ -204,6 +219,7 @@ const Setting = memo(function Setting({ row, query, policy, target }: { row: Set
 const TONES = {
   strong: 'border-slate-700 bg-slate-700 text-white',
   new: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  removed: 'border-red-700 bg-red-700 text-white',
   deprecated: 'border-red-200 bg-red-50 text-red-800',
 }
 function Badge({ tone, children }: { tone: keyof typeof TONES; children: React.ReactNode }) {

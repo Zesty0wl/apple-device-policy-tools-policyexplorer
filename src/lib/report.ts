@@ -1,4 +1,5 @@
 import { PLATFORMS, type Platform } from './availability'
+import { equivalents } from './equivalents'
 import type { PolicySummary } from './policyTypes'
 import { plainText } from './richText'
 import { displayTitle } from './utils'
@@ -21,6 +22,8 @@ export interface ReportPolicy {
   /** Set if the whole policy changed. Its settings aren't listed then, as they all changed with it. */
   version?: string
   summary: string
+  /** For something deprecated or removed: what does the same job now. */
+  newer: Array<{ id: string; title: string }>
   keys: ReportKey[]
 }
 export interface Report {
@@ -47,6 +50,8 @@ const shorten = (text: string, length = 180) => {
   return plain.length <= length ? plain : `${plain.slice(0, plain.lastIndexOf(' ', length))}…`
 }
 
+const inFull = (text: string) => shorten(text.replace(/\n\s*\n/g, ' '), 600)
+
 export function buildReport(policies: PolicySummary[], requestedOS?: string, requestedVersion?: string): Report {
   const os = PLATFORMS.find(p => p === requestedOS) ?? 'iOS'
   const found = new Set<string>()
@@ -68,7 +73,7 @@ export function buildReport(policies: PolicySummary[], requestedOS?: string, req
       const isWhole = matches(whole)
       const keys = isWhole ? [] : p.keys.flatMap(k => {
         const v = k[keyField]?.[os]
-        return matches(v) ? [{ key: k.key, title: k.title === k.key || k.key.endsWith(`.${k.title}`) ? '' : k.title, summary: shorten(k.content), version: v }] : []
+        return matches(v) ? [{ key: k.key, title: k.title === k.key || k.key.endsWith(`.${k.title}`) ? '' : k.title, summary: (change === 'new' ? shorten : inFull)(k.content), version: v }] : []
       })
       if (!isWhole && !keys.length) continue
       // If a setting is new, everything inside it is too.
@@ -76,7 +81,7 @@ export function buildReport(policies: PolicySummary[], requestedOS?: string, req
       const outer = keys.filter(k => !k.key.split('.').some((_, i, parts) => i > 0 && names.has(parts.slice(0, i).join('.'))))
       list.push({
         title: displayTitle(p.title), payloadType: p.payloadType, identifier: p.identifier ?? p.payloadType, category: p.category, platforms: p.supportedOS,
-        fileUrl: p.fileUrl, version: isWhole ? whole : undefined, summary: shorten(p.description), keys: outer,
+        fileUrl: p.fileUrl, version: isWhole ? whole : undefined, newer: change === 'new' ? [] : equivalents(p.payloadType).flatMap(id => policies.filter(q => q.payloadType === id).map(q => ({ id, title: displayTitle(q.title) }))), summary: shorten(p.description), keys: outer,
       })
     }
     // Whole policies first, then those with changed settings.
@@ -110,7 +115,7 @@ export function reportMarkdown(report: Report, shown: Change[], branch: string, 
     lines.push('', `## ${CHANGE_LABELS[change]}`, '', '| Policy | Identifier | Setting | Version | Description |', '| --- | --- | --- | --- | --- |')
     for (const p of list) {
       const name = `[${cell(p.title)}](${link(p.payloadType)})`
-      if (p.version) lines.push(`| ${name} | \`${p.identifier}\` | Whole policy | ${p.version} | ${cell(p.summary)} |`)
+      if (p.version) lines.push(`| ${name} | \`${p.identifier}\` | Whole policy | ${p.version} | ${cell(p.summary)}${p.newer.length ? ` Newer: ${p.newer.map(n => `[${cell(n.title)}](${link(n.id)})`).join(', ')}.` : ''} |`)
       for (const k of p.keys) lines.push(`| ${name} | \`${p.identifier}\` | [\`${k.key}\`](${link(p.payloadType, k.key)}) | ${k.version} | ${cell(k.summary || k.title)} |`)
     }
   }

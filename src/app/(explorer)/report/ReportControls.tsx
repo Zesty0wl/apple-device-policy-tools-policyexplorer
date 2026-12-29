@@ -10,7 +10,7 @@ import { BASE_PATH } from '@/lib/site'
 
 interface Props { report: Report; show: Change | 'all'; branch: string; availableBranches: string[] }
 
-const select = 'min-h-10 w-full rounded-md border border-slate-300 bg-white py-1.5 pl-3 pr-8 text-sm text-slate-900'
+const select = 'min-h-10 w-full rounded-md border border-slate-300 bg-white py-1.5 pl-2.5 pr-6 text-sm text-slate-900'
 const button = 'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900'
 
 export default function ReportControls({ report, show, branch, availableBranches }: Props) {

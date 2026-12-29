@@ -23,7 +23,7 @@ export default function RelatedPolicies({ related, branch }: { related: Related;
             <ul className="mt-1 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
               {related[name].map(p => (
                 <li key={p.id} className="min-w-0 text-sm leading-6">
-                  <Link href={href(p.id)} prefetch={false} className="font-medium text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900">{p.title}</Link>
+                  <Link href={href(p.id)} prefetch={false} className="inline-block py-0.5 font-medium text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900">{p.title}</Link>
                   {p.deprecated && <span className="ml-1.5 text-xs text-red-800">Deprecated</span>}
                   {name === 'uses' && p.settings.length > 0 && (
                     <span className="block text-xs leading-5 text-slate-600">

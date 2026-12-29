@@ -2,7 +2,7 @@ import * as yaml from 'js-yaml'
 import type { PolicySummary } from '../lib/policyTypes'
 import { availability, PLATFORMS } from '../lib/availability'
 import { settingRows } from '../lib/policyRows'
-import { compareVersions } from '../lib/versions'
+import { compareVersions, newIn } from '../lib/versions'
 
 export type OSVersions = { [os: string]: string }
 
@@ -137,40 +137,6 @@ function versionMap(supportedOS: { [key: string]: any } | undefined, field: 'int
   return Object.keys(map).length > 0 ? map : undefined
 }
 
-// Helper function to check if the payload was introduced in the latest OS version(s)
-function checkIfPayloadNew(payloadSupportedOS: { [key: string]: any } | undefined, latestVersions: OSVersions): boolean {
-  if (!payloadSupportedOS) return false
-
-  return Object.entries(payloadSupportedOS).some(([os, osInfo]: [string, any]) => {
-    if (!osInfo || typeof osInfo !== 'object') return false
-    if (!osInfo.introduced || osInfo.introduced === 'n/a') return false
-
-    const latestVersion = latestVersions[os]
-    if (!latestVersion) return false
-
-    return compareVersions(osInfo.introduced, latestVersion) === 0
-  })
-}
-
-// Helper function to get "new in" OS info
-function getNewOSInfo(payloadSupportedOS: { [key: string]: any } | undefined, latestVersions: OSVersions): string {
-  if (!payloadSupportedOS) return ''
-
-  const newInfo = Object.entries(payloadSupportedOS)
-    .filter(([os, osInfo]: [string, any]) => {
-      if (!osInfo || typeof osInfo !== 'object') return false
-      if (!osInfo.introduced || osInfo.introduced === 'n/a') return false
-
-      const latestVersion = latestVersions[os]
-      if (!latestVersion) return false
-
-      return compareVersions(osInfo.introduced, latestVersion) === 0
-    })
-    .map(([os, osInfo]: [string, any]) => `${os} ${osInfo.introduced}`)
-
-  return newInfo.join(', ')
-}
-
 // Records every OS version mentioned in a supportedOS object
 function collectVersions(supportedOS: { [key: string]: any } | undefined, found: VersionData): void {
   if (!supportedOS) return
@@ -247,14 +213,14 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
       deprecatedOSInfo = getDeprecatedOSInfo(policyDef.payload.supportedOS)
     }
 
-    // Check if the payload was introduced in the latest OS version(s)
+    // Check if the payload arrived in the newest yearly release
     let isNew = false
     let newOSInfo = ''
 
     const payloadSupportedOS = policyDef.payload?.supportedOS || policyDef.supportedOS
     if (payloadSupportedOS) {
-      isNew = checkIfPayloadNew(payloadSupportedOS, latestVersions)
-      newOSInfo = getNewOSInfo(payloadSupportedOS, latestVersions)
+      newOSInfo = newIn(payloadSupportedOS, latestVersions)
+      isNew = !!newOSInfo
     }
 
     // Structured per-OS version maps for the payload, consumed by the
@@ -305,13 +271,13 @@ function extractAllKeys(keys: any[], latestVersions: OSVersions, prefix = '', de
     const fullKeyName = prefix ? `${prefix}.${keyName}` : keyName
 
     if (keyName) {
-      // Check if this key is new (introduced in latest OS version)
+      // Check if this key is new (introduced in the newest yearly release)
       let keyIsNew = false
       let keyNewOSInfo = ''
 
       if (key.supportedOS) {
-        keyIsNew = checkIfPayloadNew(key.supportedOS, latestVersions)
-        keyNewOSInfo = getNewOSInfo(key.supportedOS, latestVersions)
+        keyNewOSInfo = newIn(key.supportedOS, latestVersions)
+        keyIsNew = !!keyNewOSInfo
       }
 
       result.push({

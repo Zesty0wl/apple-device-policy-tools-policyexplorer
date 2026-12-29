@@ -1,5 +1,6 @@
+import { equivalents } from '@/lib/equivalents'
 import { openBranch } from '@/lib/policyData'
-import { filterPolicies, getMatchingKeys } from '@/lib/policyFilter'
+import { filterPolicies, getMatchingKeys, resolveSearch } from '@/lib/policyFilter'
 import { siteUrl } from '@/lib/site'
 
 // Force dynamic rendering to prevent static generation caching
@@ -62,8 +63,9 @@ export async function GET(request: Request) {
     const data = await openBranch(requestedBranch)
     const { branch: effectiveBranch, availableBranches } = data
     const allPolicies = await data.policies()
+    const searched = resolveSearch(allPolicies, q)
     const matched = filterPolicies(allPolicies, {
-      searchTerm: q,
+      searchTerm: searched,
       selectedOS: os,
       selectedCategory,
       statusFilter,
@@ -88,11 +90,14 @@ export async function GET(request: Request) {
         detailUrl,
       }
       if (policy.newOSInfo) item.newOSInfo = policy.newOSInfo
+      if (policy.payloadRemoved) item.removed = policy.payloadRemoved
+      const newer = equivalents(policy.payloadType)
+      if (newer.length) item.newerEquivalents = newer
       if (policy.deprecatedOSInfo) item.deprecatedOSInfo = policy.deprecatedOSInfo
 
       // Surface WHY a policy matched a text query without dumping every key.
       if (q) {
-        const matching = getMatchingKeys(policy, q, Infinity)
+        const matching = getMatchingKeys(policy, searched, Infinity)
         item.matchedKeyCount = matching.length
         item.matchedKeys = matching.slice(0, 5).map(k => ({ key: k.key, title: k.title }))
       }
@@ -103,6 +108,8 @@ export async function GET(request: Request) {
     return Response.json({
       query: {
         q: q || null,
+        // Set if q found nothing and something close to it was searched for instead.
+        ...(searched !== q && { corrected: searched }),
         os,
         category: selectedCategory,
         status: statusFilter,

@@ -28,15 +28,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 const INTRO: Record<Change, string> = {
   new: 'Added in this version.',
-  deprecated: 'Still works, but Apple plans to remove it. Move to the replacement when you can.',
+  deprecated: 'Still works, but Apple plans to remove it. Where there’s a newer equivalent, it’s named.',
   removed: 'No longer has any effect on this version or later.',
 }
 
 export default async function ReportPage(props: Props) {
   const { data, report, show } = await load(props)
   const shown = CHANGES.filter(c => (show === 'all' || show === c) && report.changes[c].length)
-  const href = (p: ReportPolicy, key?: string) =>
-    `/detail?type=${encodeURIComponent(p.payloadType)}&branch=${encodeURIComponent(data.branch)}${key ? `#${encodeURIComponent(key)}` : ''}`
+  const href = (p: ReportPolicy, key?: string) => hrefTo(p.payloadType, key)
+  const hrefTo = (id: string, key?: string) =>
+    `/detail?type=${encodeURIComponent(id)}&branch=${encodeURIComponent(data.branch)}${key ? `#${encodeURIComponent(key)}` : ''}`
 
   return (
     <main className="min-h-screen bg-slate-100">
@@ -76,7 +77,7 @@ export default async function ReportPage(props: Props) {
                     <p className="font-mono text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">{p.identifier}</p>
                   </div>
                   {p.version ? (
-                    <p className="mt-1 text-sm leading-6 text-slate-600 lg:mt-0"><span className="font-medium text-slate-900">Whole policy, {report.os} {p.version}.</span> {p.summary}</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-600 lg:mt-0"><span className="font-medium text-slate-900">Whole policy, {report.os} {p.version}.</span> {p.summary}{p.newer.length > 0 && <> Newer equivalent: {p.newer.map((n, i) => <span key={n.id}>{i > 0 && ', '}<Link href={hrefTo(n.id)} prefetch={false} className="font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900">{n.title}</Link></span>)}.</>}</p>
                   ) : (
                     <ul className="mt-1.5 space-y-1.5 lg:mt-0">
                       {p.keys.map(k => (

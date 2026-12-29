@@ -20,3 +20,13 @@ export function compareVersions(v1: string, v2: string): number {
   
   return 0
 }
+
+const major = (version: string) => version.split('.')[0]
+
+/** Where something arrived in the newest yearly release or an update to it, as "iOS 27.0, macOS 27.2". Empty if nowhere. */
+export function newIn(supportedOS: { [os: string]: any } | undefined, latestVersions: { [os: string]: string } | undefined): string {
+  return Object.entries(supportedOS ?? {})
+    .filter(([os, d]) => d?.introduced && d.introduced !== 'n/a' && latestVersions?.[os] && major(String(d.introduced)) === major(latestVersions[os]))
+    .map(([os, d]) => `${os} ${d.introduced}`)
+    .join(', ')
+}
