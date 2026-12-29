@@ -1,6 +1,6 @@
 import * as yaml from 'js-yaml'
 import type { PolicySummary } from '../lib/policyTypes'
-import { availability } from '../lib/availability'
+import { availability, PLATFORMS } from '../lib/availability'
 import { settingRows } from '../lib/policyRows'
 import { compareVersions } from '../lib/versions'
 
@@ -127,33 +127,12 @@ function getDeprecatedOSInfo(payloadSupportedOS?: { [key: string]: any }): strin
   return deprecatedInfo.join(', ')
 }
 
-// Build a compact { os -> introduced version } map from a supportedOS object,
-// skipping platforms that are unsupported ('n/a') or have no introduced value.
-// Returns undefined when nothing applies so it isn't stored.
-function extractIntroducedMap(supportedOS?: { [key: string]: any }): { [os: string]: string } | undefined {
-  if (!supportedOS) return undefined
+// A compact { os -> version } map of one detail in a supportedOS object, or undefined if there's nothing to store.
+function versionMap(supportedOS: { [key: string]: any } | undefined, field: 'introduced' | 'deprecated' | 'removed'): { [os: string]: string } | undefined {
   const map: { [os: string]: string } = {}
-  for (const [os, osInfo] of Object.entries(supportedOS)) {
-    if (!['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'].includes(os)) continue
-    if (!osInfo || typeof osInfo !== 'object') continue
-    const introduced = (osInfo as any).introduced
-    if (!introduced || introduced === 'n/a') continue
-    map[os] = String(introduced)
-  }
-  return Object.keys(map).length > 0 ? map : undefined
-}
-
-// Build a compact { os -> deprecated version } map from a supportedOS object.
-// Returns undefined when nothing applies so it isn't stored.
-function extractDeprecatedMap(supportedOS?: { [key: string]: any }): { [os: string]: string } | undefined {
-  if (!supportedOS) return undefined
-  const map: { [os: string]: string } = {}
-  for (const [os, osInfo] of Object.entries(supportedOS)) {
-    if (!['iOS', 'macOS', 'tvOS', 'watchOS', 'visionOS'].includes(os)) continue
-    if (!osInfo || typeof osInfo !== 'object') continue
-    const deprecated = (osInfo as any).deprecated
-    if (!deprecated || deprecated === 'n/a') continue
-    map[os] = String(deprecated)
+  for (const os of PLATFORMS) {
+    const version = supportedOS?.[os]?.[field]
+    if (version && version !== 'n/a') map[os] = String(version)
   }
   return Object.keys(map).length > 0 ? map : undefined
 }
@@ -280,8 +259,8 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
 
     // Structured per-OS version maps for the payload, consumed by the
     // version-aware "new"/"deprecated" reports.
-    const payloadIntroduced = extractIntroducedMap(payloadSupportedOS)
-    const payloadDeprecated = extractDeprecatedMap(payloadSupportedOS)
+    const payloadIntroduced = versionMap(payloadSupportedOS, 'introduced')
+    const payloadDeprecated = versionMap(payloadSupportedOS, 'deprecated')
 
     return {
       title: policyDef.title,
@@ -299,6 +278,7 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
       newOSInfo: newOSInfo,
       payloadIntroduced: payloadIntroduced,
       payloadDeprecated: payloadDeprecated,
+      payloadRemoved: versionMap(payloadSupportedOS, 'removed'),
       fileName: fileName
     }
   } catch (error) {
@@ -340,8 +320,9 @@ function extractAllKeys(keys: any[], latestVersions: OSVersions, prefix = '', de
         content: key.content || key.description || '',
         isNew: keyIsNew,
         newOSInfo: keyNewOSInfo,
-        introduced: extractIntroducedMap(key.supportedOS),
-        deprecated: extractDeprecatedMap(key.supportedOS)
+        introduced: versionMap(key.supportedOS, 'introduced'),
+        deprecated: versionMap(key.supportedOS, 'deprecated'),
+        removed: versionMap(key.supportedOS, 'removed')
       })
     }
 

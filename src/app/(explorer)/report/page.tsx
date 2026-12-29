@@ -1,20 +1,99 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
 import { openBranch } from '@/lib/policyData'
-import ReportClient from './ReportClient'
+import { buildReport, CHANGE_LABELS, CHANGES, changeSummary, isMajor, versionLabel, type Change, type ReportPolicy } from '@/lib/report'
+import { siteUrl } from '@/lib/site'
+import ReportControls from './ReportControls'
 
 export const dynamic = 'force-dynamic'
 
-interface PageProps {
-  searchParams: Promise<{ branch?: string }>
+interface Props { searchParams: Promise<{ branch?: string; os?: string; version?: string; type?: string }> }
+
+async function load({ searchParams }: Props) {
+  const { branch, os, version, type } = await searchParams
+  const data = await openBranch(branch)
+  return { data, report: buildReport(await data.policies(), os, version), show: CHANGES.find(c => c === type) ?? ('all' as const) }
 }
 
-export default async function ReportPage({ searchParams }: PageProps) {
-  const data = await openBranch((await searchParams).branch)
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { data, report } = await load(props)
+  const name = `${report.os} ${report.version}`
+  const title = `What’s new in ${name} for device management | Apple Device Policy Explorer`
+  const description = `Every MDM and DDM policy and setting that Apple added, deprecated or removed in ${name}, from Apple’s own definitions.`
+  const params = new URLSearchParams({ os: report.os, version: report.version })
+  if (data.branch !== 'release') params.set('branch', data.branch)
+  const url = `${siteUrl()}/report?${params}`
+  return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website', siteName: 'Apple Device Policy Explorer' }, twitter: { card: 'summary_large_image', title, description } }
+}
+
+const INTRO: Record<Change, string> = {
+  new: 'Added in this version.',
+  deprecated: 'Still works, but Apple plans to remove it. Move to the replacement when you can.',
+  removed: 'No longer has any effect on this version or later.',
+}
+
+export default async function ReportPage(props: Props) {
+  const { data, report, show } = await load(props)
+  const shown = CHANGES.filter(c => (show === 'all' || show === c) && report.changes[c].length)
+  const href = (p: ReportPolicy, key?: string) =>
+    `/detail?type=${encodeURIComponent(p.payloadType)}&branch=${encodeURIComponent(data.branch)}${key ? `#${encodeURIComponent(key)}` : ''}`
 
   return (
-    <ReportClient
-      initialPolicies={await data.policies()}
-      availableBranches={data.availableBranches}
-      initialBranch={data.branch}
-    />
+    <main className="min-h-screen bg-slate-100">
+      <div className="mx-auto max-w-6xl px-4 py-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">What changed in {report.os} {report.version}</h1>
+        <p className="mt-1 max-w-prose text-sm leading-6 text-slate-600">
+          Policies and settings that Apple added, deprecated or removed{isMajor(report.version) ? ` in any update to version ${report.version}` : ''}.
+          {data.branch !== 'release' && ` This is pre-release data (${data.branch}) and may change.`}
+        </p>
+        <ReportControls report={report} show={show} branch={data.branch} availableBranches={data.availableBranches} />
+
+        {shown.length > 1 && (
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {shown.map(c => <li key={c}><a href={`#${c}`} className="inline-flex min-h-6 items-center text-slate-700 hover:text-slate-900"><span className="mr-1.5 font-medium underline decoration-slate-400 underline-offset-2">{CHANGE_LABELS[c]}</span>{changeSummary(report.changes[c])}</a></li>)}
+          </ul>
+        )}
+
+        {shown.length === 0 && (
+          <div className="mt-4 rounded-lg border border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-600 shadow-sm">
+            {data.ready ? `Apple’s definitions list ${show === 'all' ? 'no changes' : `nothing ${CHANGE_LABELS[show].toLowerCase()}`} in ${versionLabel(report.os, report.version)}.` : 'The data hasn’t loaded yet. Please try again shortly.'}
+          </div>
+        )}
+
+        {shown.map(change => (
+          <section key={change} id={change} aria-labelledby={`${change}-heading`} className="mt-5 scroll-mt-20 rounded-lg border border-slate-300 bg-white shadow-sm print:border-0 print:shadow-none">
+            <div className="border-b border-slate-200 px-4 py-3 sm:px-5">
+              <h2 id={`${change}-heading`} className="text-lg font-semibold text-slate-900">
+                {CHANGE_LABELS[change]} <span className="font-normal text-slate-600">{changeSummary(report.changes[change])}</span>
+              </h2>
+              <p className="text-sm text-slate-600">{INTRO[change]}</p>
+            </div>
+            <ul className="divide-y divide-slate-200">
+              {report.changes[change].map(p => (
+                <li key={p.payloadType} className="px-4 py-3 sm:px-5 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6 print:break-inside-avoid">
+                  <div>
+                    <h3 className="text-sm font-medium"><Link href={href(p)} prefetch={false} className="text-slate-900 hover:text-indigo-700">{p.title}</Link></h3>
+                    <p className="font-mono text-xs leading-5 text-slate-600 [overflow-wrap:anywhere]">{p.identifier}</p>
+                  </div>
+                  {p.version ? (
+                    <p className="mt-1 text-sm leading-6 text-slate-600 lg:mt-0"><span className="font-medium text-slate-900">Whole policy, {report.os} {p.version}.</span> {p.summary}</p>
+                  ) : (
+                    <ul className="mt-1.5 space-y-1.5 lg:mt-0">
+                      {p.keys.map(k => (
+                        <li key={k.key} className="text-sm leading-6 text-slate-600">
+                          <Link href={href(p, k.key)} prefetch={false} className="font-mono text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 [overflow-wrap:anywhere] hover:text-indigo-700">{k.key}</Link>
+                          {isMajor(report.version) && <span className="ml-2 whitespace-nowrap text-xs">{report.os} {k.version}</span>}
+                          {(k.summary || k.title) && <span className="block">{k.summary || k.title}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
   )
 }

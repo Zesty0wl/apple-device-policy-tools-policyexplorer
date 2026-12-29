@@ -20,6 +20,7 @@ export interface PolicySummary {
     // can match an arbitrary OS version (not just the branch's latest).
     introduced?: { [os: string]: string }
     deprecated?: { [os: string]: string }
+    removed?: { [os: string]: string }
   }>
   category: string
   lastModified?: string
@@ -32,6 +33,7 @@ export interface PolicySummary {
   // Raw per-OS version metadata for the payload itself (os -> version).
   payloadIntroduced?: { [os: string]: string }
   payloadDeprecated?: { [os: string]: string }
+  payloadRemoved?: { [os: string]: string }
 }
 
 export interface CacheStatus {
