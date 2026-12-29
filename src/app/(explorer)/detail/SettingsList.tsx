@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import CopyButton from '@/components/CopyButton'
 import Highlight from '@/components/Highlight'
@@ -58,18 +58,29 @@ export default function SettingsList({ rows, policy, initialSearch, initialShow,
     return { visible, matched }
   }, [rows, query, show, os])
 
-  // A link to one setting must work even if a filter would hide it.
+  // A link to one setting must work even if a filter would hide it. The highlight is ours and not :target's, because
+  // browsers don't update :target when the page changes without loading.
+  const [target, setTarget] = useState('')
+  const scrollTo = useRef('')
   useEffect(() => {
     const reveal = () => {
       const id = decodeURIComponent(location.hash.slice(1))
       if (!rows.some(r => r.id === id)) return
-      setSearch(''); setShow('all'); setOS('')
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView())
+      setSearch(''); setShow('all'); setOS(''); setTarget(id)
+      scrollTo.current = id
     }
     reveal()
     window.addEventListener('hashchange', reveal)
     return () => window.removeEventListener('hashchange', reveal)
   }, [rows])
+  // Scroll once nothing is hidden: until then, rows above it can still appear and push it down.
+  useEffect(() => {
+    if (!scrollTo.current || visible.size < rows.length) return
+    const id = scrollTo.current
+    scrollTo.current = ''
+    const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView())
+    return () => clearTimeout(timer)
+  }, [target, visible, rows])
 
   const options = (Object.keys(SHOW_LABELS) as Show[]).map(value => ({ value, count: rows.filter(matchesShow[value]).length }))
     .filter(o => o.value === 'all' || o.count > 0)
@@ -126,17 +137,17 @@ export default function SettingsList({ rows, policy, initialSearch, initialShow,
         </div>
       )}
       <ul className="divide-y divide-slate-200">
-        {rows.map(row => visible.has(row.id) && <Setting key={row.id} row={row} query={query} policy={policy} />)}
+        {rows.map(row => visible.has(row.id) && <Setting key={row.id} row={row} query={query} policy={policy} target={row.id === target} />)}
       </ul>
     </section>
   )
 }
 
-const Setting = memo(function Setting({ row, query, policy }: { row: SettingRow; query: string; policy: string }) {
+const Setting = memo(function Setting({ row, query, policy, target }: { row: SettingRow; query: string; policy: string; target: boolean }) {
   const depth = Math.min(row.parents.length, 4)
   const link = () => `${location.href.split('#')[0]}#${encodeURIComponent(row.id)}`
   return (
-    <li id={row.id} className="group/row scroll-mt-20 px-4 py-4 target:bg-indigo-50 sm:px-5">
+    <li id={row.id} className={`scroll-mt-20 px-4 py-4 sm:px-5 ${target ? 'bg-indigo-50' : ''}`}>
       <div className="flex">
         {depth > 0 && <div aria-hidden="true" className="flex shrink-0">{Array.from({ length: depth }, (_, i) => <span key={i} className="-my-4 mr-3 w-px bg-slate-200 sm:mr-5" />)}</div>}
         <div className="min-w-0 flex-1 gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem]">

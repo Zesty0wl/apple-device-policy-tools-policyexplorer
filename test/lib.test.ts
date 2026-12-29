@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { availability, inheritSupport } from '../src/lib/availability'
 import { filterPolicies, getMatchingKeys } from '../src/lib/policyFilter'
+import { filterQuery, initialMatches, listItem, readFilters, searchIndex, withIndex } from '../src/lib/policyList'
 import type { PolicySummary } from '../src/lib/policyTypes'
 
 describe('platform availability', () => {
@@ -60,11 +61,35 @@ describe('searching', () => {
     expect(getMatchingKeys(all[2]!, 'camera').map(k => k.key)).toEqual(['allowCamera', 'ratingApps'])
     expect(getMatchingKeys(all[4]!, 'wifi password')).toHaveLength(1)
   })
+  it("leaves out settings that match only because of what they're inside", () => {
+    const nested = policy('P', 'p', { keys: ['Camera', 'Camera.Allowed', 'Camera.Identifier'].map(key => ({ key, title: '', content: '' })) })
+    expect(getMatchingKeys(nested, 'camera').map(k => k.key)).toEqual(['Camera'])
+    expect(getMatchingKeys(nested, 'camera allowed').map(k => k.key)).toEqual(['Camera.Allowed'])
+  })
   it('filters by platform, type and status', () => {
     expect(find('', { selectedCategory: 'Declarative' })).toEqual(['Passcode'])
     expect(find('', { statusFilter: 'new', selectedOS: 'iOS' })).toEqual(['Wi-Fi'])
     expect(find('', { statusFilter: 'new', selectedOS: 'macOS' })).toEqual([])
     expect(find('', { statusFilter: 'deprecated', selectedOS: 'macOS' })).toEqual([])
     expect(find('', { statusFilter: 'deprecated' })).toEqual(['Restrictions'])
+  })
+  it('gives the same answers from the small list once the setting text has loaded', () => {
+    const list = all.map(listItem)
+    expect(JSON.stringify(list)).not.toContain('disables the camera')
+    const full = withIndex(list, searchIndex(all))
+    for (const searchTerm of ['camera', 'wifi password', 'restrictions']) {
+      const expected = filterPolicies(all, { searchTerm }).map(p => p.payloadType)
+      expect(filterPolicies(full, { searchTerm }).map(p => p.payloadType)).toEqual(expected)
+      expect(initialMatches(all, searchTerm).ids).toEqual(expected)
+    }
+    expect(filterPolicies(list, { statusFilter: 'new' }).map(p => p.title)).toEqual(['Wi-Fi'])
+    expect(filterPolicies(full, { statusFilter: 'new' }).map(p => p.title)).toEqual(['Wi-Fi'])
+  })
+  it('keeps filters in the address and ignores bad ones', () => {
+    const filters = { search: 'wi-fi & more', os: 'macOS', category: 'Declarative', status: 'new' as const }
+    const query = filterQuery(filters, 'seed_x')
+    expect(query.get('branch')).toBe('seed_x')
+    expect(readFilters(n => query.get(n))).toEqual(filters)
+    expect(readFilters(n => ({ os: 'Android', status: 'x' })[n])).toEqual({ search: '', os: '', category: '', status: 'all' })
   })
 })

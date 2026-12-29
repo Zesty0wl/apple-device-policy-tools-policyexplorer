@@ -1,6 +1,7 @@
 import * as yaml from 'js-yaml'
 import type { PolicySummary } from '../lib/policyTypes'
 import { availability } from '../lib/availability'
+import { settingRows } from '../lib/policyRows'
 import { compareVersions } from '../lib/versions'
 
 export type OSVersions = { [os: string]: string }
@@ -289,6 +290,7 @@ function parsePolicyDefinition(policyDef: any, fileName: string, category: strin
       description: policyDef.description || '',
       supportedOS,
       keyCount: Array.isArray(payloadKeys) ? payloadKeys.length : 0,
+      settingCount: settingRows(policyDef).length,
       keys: extractAllKeys(payloadKeys, latestVersions),
       category: category,
       isDeprecated: isDeprecated,

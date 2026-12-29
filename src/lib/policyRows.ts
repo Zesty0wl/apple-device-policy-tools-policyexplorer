@@ -96,7 +96,7 @@ function repeats(key: PolicyKey, ancestors: PolicyKey[]): boolean {
 
 /** Every setting in a policy, in Apple's order, with nested settings straight after the one that holds them. */
 export function settingRows(policy: PolicyDefinition): SettingRow[] {
-  const whole = availability(policy.payload.supportedOS)
+  const whole = availability(policy.payload?.supportedOS)
   const rows: SettingRow[] = []
   const used = new Map<string, number>()
 
@@ -123,7 +123,7 @@ export function settingRows(policy: PolicyDefinition): SettingRow[] {
       content: [key.content, again && `This has the same settings as the \`${key.key}\` that contains it, so it can be nested.`].filter(Boolean).join('\n\n'),
       rules: rules(key),
       platforms: own.map(({ os, introduced, deprecated, removed }) => ({ os, introduced, deprecated, removed })),
-      sameAs: parents.length && same(support, parent) ? 'parent' : same(support, policy.payload.supportedOS) ? 'policy' : undefined,
+      sameAs: parents.length && same(support, parent) ? 'parent' : same(support, policy.payload?.supportedOS) ? 'policy' : undefined,
       needs: needs(own, whole),
       supervised: own.some(a => a.supervised),
       newIn: key.isNew ? key.newOSInfo : undefined,
@@ -131,6 +131,6 @@ export function settingRows(policy: PolicyDefinition): SettingRow[] {
     })
     if (!again) for (const child of key.subkeys ?? []) visit(child, support, [...ancestors, key], [...parents, id])
   }
-  for (const key of policy.payloadkeys ?? []) visit(key, policy.payload.supportedOS, [], [])
+  for (const key of Array.isArray(policy.payloadkeys) ? policy.payloadkeys : []) visit(key, policy.payload?.supportedOS, [], [])
   return rows
 }

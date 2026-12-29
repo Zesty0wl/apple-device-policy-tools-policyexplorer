@@ -58,11 +58,14 @@ function indexPolicy(policy: PolicySummary): IndexedPolicy {
 
 const hasAll = (text: string, words: string[]) => words.every(w => text.includes(w))
 
+/** The score of a key that matches only through the names of the keys it's inside. */
+const ONLY_INSIDE = 90
+
 /** How well a key matches, or 0. Words may be shared between the key and the name of its policy ("wifi password"). */
 function scoreKey(entry: IndexedPolicy, key: IndexedKey, words: string[], phrase: string): number {
   if (key.name === phrase || key.path === phrase || key.title === phrase) return 800
   if (hasAll(key.name, words)) return 500
-  if (hasAll(`${key.path}\n${key.title}`, words)) return 420
+  if (hasAll(`${key.path}\n${key.title}`, words)) return words.some(w => `${key.name}\n${key.title}`.includes(w)) ? 420 : ONLY_INSIDE
   const own = words.filter(w => key.all.includes(w))
   if (own.length === words.length) return 120
   if (!own.length || !words.every(w => own.includes(w) || entry.head.includes(w))) return 0
@@ -121,9 +124,10 @@ export function getMatchingKeys(policy: PolicySummary, searchTerm: string, limit
   if (!words.length) return []
   const phrase = normalise(searchTerm.trim())
   const entry = indexPolicy(policy)
-  return entry.keys
-    .map(k => ({ key: k.key, score: scoreKey(entry, k, words, phrase) }))
-    .filter(m => m.score > 0)
+  const matches = entry.keys.map(k => ({ key: k.key, score: scoreKey(entry, k, words, phrase) })).filter(m => m.score > 0)
+  // If ScreenCapture matches, everything inside it would too.
+  const better = matches.filter(m => m.score !== ONLY_INSIDE)
+  return (better.length ? better : matches)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(m => m.key)

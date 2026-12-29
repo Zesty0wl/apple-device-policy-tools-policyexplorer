@@ -6,7 +6,10 @@ export interface PolicySummary {
   identifier?: string
   description: string
   supportedOS: string[]
+  /** Settings at the top level only. */
   keyCount: number
+  /** Every setting, including nested ones, as counted on the policy page. */
+  settingCount?: number
   keys: Array<{
     key: string
     title: string
